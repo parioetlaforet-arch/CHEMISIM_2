@@ -1,0 +1,4507 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCALE 04 // LIFE - Phase 1 Prototype</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0f172a;
+    --border: #1e293b;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+  --warn: #f59e0b;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+  #topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    flex-wrap: wrap;
+    z-index: 30;
+  }
+  #topbar .brand {
+    font-size: 13px;
+    font-weight: bold;
+    color: var(--accent);
+    letter-spacing: 1px;
+    margin-right: 4px;
+  }
+  #topbar .bar-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-right: 8px;
+    border-right: 1px solid var(--border);
+  }
+  #topbar button {
+    padding: 4px 8px;
+    font-size: 11px;
+    text-align: center;
+  }
+  #topbar button.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: #1e293b;
+  }
+  .drawer-panel {
+    display: none;
+    position: absolute;
+    top: 8px;
+    left: 12px;
+    width: 340px;
+    max-height: calc(100% - 16px);
+    overflow-y: auto;
+    background: rgba(15, 23, 42, 0.94);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    padding: 10px;
+    z-index: 25;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  }
+  .drawer-panel.open {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .hud-box {
+    position: absolute;
+    background: rgba(7, 11, 20, 0.72);
+    border: 1px solid rgba(30, 41, 59, 0.85);
+    border-radius: 5px;
+    padding: 8px 10px;
+    pointer-events: none;
+    z-index: 10;
+  }
+  #hud-telemetry {
+    top: 10px;
+    left: 12px;
+    max-width: 320px;
+  }
+  #hud-scopes {
+    bottom: 10px;
+    right: 12px;
+    width: 284px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .hud-hidden {
+    display: none !important;
+  }
+
+
+  .title-box {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+  }
+  .title-box h1 {
+    font-size: 15px;
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+  .title-box p {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .section {
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .section-title {
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: bold;
+    letter-spacing: 0.5px;
+  }
+  button {
+    background: #1e293b;
+    color: var(--text);
+    border: 1px solid #334155;
+    border-radius: 4px;
+    padding: 7px 10px;
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    text-align: left;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover {
+    background: #334155;
+    border-color: var(--accent);
+  }
+  button.danger:hover {
+    border-color: #ef4444;
+    color: #fca5a5;
+  }
+ .control-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    pointer-events: auto;
+    position: relative;
+    z-index: 20;
+  }
+  .control-row label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+  }
+input[type="range"],
+  input[type="number"],
+  select {
+    pointer-events: auto;
+    position: relative;
+    z-index: 30;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .telemetry {
+    font-size: 11px;
+    line-height: 1.6;
+    color: #cbd5e1;
+  }
+  .telemetry span.val {
+    color: var(--accent);
+    font-weight: bold;
+  }
+  .legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    font-size: 10.5px;
+    color: var(--muted);
+  }
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 5px;
+  }
+  #stage-wrap {
+    flex: 1;
+    position: relative;
+    background: radial-gradient(circle at 50% 100%, #172033 0%, #070b14 65%);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #hud-overlay {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    background: rgba(7, 11, 20, 0.78);
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    border-radius: 4px;
+    font-size: 11px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <span class="brand">CHEMISIM2</span>
+
+  <div class="bar-group">
+    <label for="slider-scale" style="color:var(--muted);">SCALE <span id="val-scale" style="color:var(--accent);font-weight:bold;">1x</span></label>
+    <input type="range" id="slider-scale" min="0" max="20" step="1" value="1" style="width:90px;">
+  </div>
+
+  <div class="bar-group">
+    <button id="btn-spawn-monomers">+40 投入</button>
+    <button id="btn-copy-report">[REPORT]</button>
+    <button id="btn-clear" class="danger">Clear</button>
+  </div>
+
+<div class="bar-group">
+    <button type="button" id="btn-toggle-env">[ENV]</button>
+    <button type="button" id="btn-toggle-setup">[SETUP]</button>
+    <button type="button" id="btn-toggle-log">[LOG]</button>
+    <button type="button" id="btn-toggle-hud" class="active">[HUD: ON]</button>
+    <button type="button" id="btn-toggle-coulomb" class="active">[COULOMB: ON]</button>
+  </div>
+  <div class="bar-group" style="border-right:none;">
+    <button type="button" id="btn-preset-fes" title="1: 熱水噴出孔・鉄硫黄ワールド（標準バランス）">[1:Fe-S]</button>
+    <button type="button" id="btn-preset-chno" title="2: 原始スープ・アミノ酸探索（CHNO特化）">[2:CHNO]</button>
+    <button type="button" id="btn-preset-poly" title="3: 高密度400粒・巨大ポリマー合成">[3:POLY]</button>
+    <button type="button" id="btn-preset-gas" title="4: 原始ガス小分子（H2O/CO2/NH3/CH4/H2S）からの化学進化">[4:GAS]</button>
+    <button type="button" id="btn-preset-nofe" title="5: 金属なし・純有機スープ（対照実験）">[5:NO-Fe]</button>
+  </div>
+</div>
+<div id="stage-wrap">
+  <canvas id="sim-canvas"></canvas>
+
+  <!-- 右上：操作ヒント -->
+  <div id="hud-overlay">
+    CLICK CANVAS: DROP PHOTON PULSE
+  </div>
+
+  <!-- 左上：透過テレメトリHUD -->
+  <div id="hud-telemetry" class="hud-box">
+    <div class="telemetry" id="telemetry-box">
+      MOLECULES: <span class="val" id="stat-mols">0</span> | ATOMS: <span class="val" id="stat-atoms">0</span><br>
+      ELAPSED: <span class="val" id="stat-elapsed">00:00:00</span><br>
+      Fe(3) EXCITED: <span class="val" id="stat-excited">0</span> | KICKS/s: <span class="val" id="stat-kicks">0.0</span><br>
+      FREE: <span class="val" id="stat-monomers">0</span> | TRAPPED: <span class="val" id="stat-trapped">0</span><br>
+      NO-Fe: <span class="val" id="stat-nofe">0</span> | LINEAGES: <span class="val" id="stat-lineages">0</span><br>
+      TORSION: <span class="val" id="stat-torsion">0.00</span> | REPL: <span class="val" id="stat-replications">0</span><br>
+      SPD (SYM/ASYM): <span class="val" id="stat-v-sym">0.00</span> / <span class="val" id="stat-v-asym">0.00</span>
+    </div>
+  </div>
+
+  <!-- 右下：透過スコープHUD -->
+  <div id="hud-scopes" class="hud-box">
+    <div style="font-size:10px; color:#94a3b8;">[SCOPE 1: RESOURCE] C:Mol G:Free Y:Trap R:NoFe</div>
+    <canvas id="scope-res" width="268" height="64" style="width:100%; height:64px; background:rgba(7,11,20,0.8); border:1px solid #1e293b; border-radius:4px;"></canvas>
+    <div style="font-size:10px; color:#94a3b8;">[SCOPE 2: EVOLUTION] O:Kick/s B:Tors P:Lineage</div>
+    <canvas id="scope-evo" width="268" height="64" style="width:100%; height:64px; background:rgba(7,11,20,0.8); border:1px solid #1e293b; border-radius:4px;"></canvas>
+  </div>
+
+  <!-- ドロワー1：環境パラメータ -->
+  <div id="drawer-env" class="drawer-panel">
+    <div class="section-title">[ENVIRONMENT]</div>
+   <div class="control-row">
+      <label>熱源出力 (Vent Power) <span id="val-vent">1.0</span></label>
+      <input type="range" id="slider-vent" min="0" max="2.5" step="0.1" value="1.0">
+    </div>
+    <div class="control-row">
+      <label>熱源中心 X (Source Pos) <span id="val-source-x">0.48</span></label>
+      <input type="range" id="slider-source-x" min="0.12" max="0.88" step="0.02" value="0.48">
+    </div>
+    <div class="control-row">
+      <label>熱源広がり (Source Spread) <span id="val-source-spread">0.22</span></label>
+      <input type="range" id="slider-source-spread" min="0.06" max="0.55" step="0.02" value="0.22">
+    </div>
+    <div class="control-row">
+      <label>マグマ脈動 (Magma Pulse) <span id="val-magma-pulse">0.80</span></label>
+      <input type="range" id="slider-magma-pulse" min="0.00" max="2.00" step="0.05" value="0.80">
+    </div>
+    <div class="control-row">
+      <label>空間温度 (Brownian) <span id="val-temp">0.35</span></label>
+      <input type="range" id="slider-temp" min="0" max="1.5" step="0.05" value="0.35">
+    </div>
+    <div class="control-row">
+      <label>流体粘性 (Drag) <span id="val-drag">0.96</span></label>
+      <input type="range" id="slider-drag" min="0.90" max="0.99" step="0.005" value="0.96">
+    </div>
+    <div class="control-row">
+      <label>再結合率 (Rebind) <span id="val-rebind">0.04</span></label>
+      <input type="range" id="slider-rebind" min="0.00" max="0.30" step="0.01" value="0.04">
+    </div>
+    <div class="control-row">
+      <label for="num-geyser-count">噴出孔の数 (Geysers)</label>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <input type="range" id="slider-geyser-count" min="0" max="8" step="1" value="3" style="flex:1;">
+        <input type="number" id="num-geyser-count" min="0" max="8" step="1" value="3" style="width:46px;background:var(--bg);color:var(--text);border:1px solid var(--border);padding:2px 4px;font-size:11px;">
+      </div>
+    </div>
+    <div class="control-row">
+      <label for="num-bond-strength">結合強度倍率 (Bond Str)</label>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <input type="range" id="slider-bond-strength" min="0.2" max="3.0" step="0.1" value="1.0" style="flex:1;">
+        <input type="number" id="num-bond-strength" min="0.1" max="10.0" step="0.1" value="1.0" style="width:46px;background:var(--bg);color:var(--text);border:1px solid var(--border);padding:2px 4px;font-size:11px;">
+      </div>
+    </div>
+    <div class="control-row">
+      <label for="num-stretch-limit">張力破断限界 (Stretch)</label>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <input type="range" id="slider-stretch-limit" min="1.2" max="3.0" step="0.05" value="1.65" style="flex:1;">
+        <input type="number" id="num-stretch-limit" min="1.1" max="5.0" step="0.05" value="1.65" style="width:46px;background:var(--bg);color:var(--text);border:1px solid var(--border);padding:2px 4px;font-size:11px;">
+      </div>
+    </div>
+   <div class="control-row">
+      <label for="num-max-atoms">最大結合原子数 (Max Atoms)</label>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <input type="range" id="slider-max-atoms" min="4" max="128" step="1" value="16" style="flex:1;">
+        <input type="number" id="num-max-atoms" min="2" max="256" step="1" value="16" style="width:46px;background:var(--bg);color:var(--text);border:1px solid var(--border);padding:2px 4px;font-size:11px;">
+      </div>
+    </div>
+  </div>
+
+  <!-- ドロワー2：初期設定・投入プリセット -->
+  <div id="drawer-setup" class="drawer-panel">
+    <div class="section-title">[PRIMITIVE ELEMENTS]</div>
+    <div class="legend" id="element-legend"></div>
+
+    <div class="section-title" style="margin-top:6px;">[INITIAL SPAWN]</div>
+    <div id="element-spawn-rows" style="display:flex;flex-direction:column;gap:4px;"></div>
+    <div class="control-row">
+     <div class="control-row">
+      <label for="num-mol-count">Init Mol</label>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+        <input type="range" id="slider-mol-count" min="0" max="30" step="1" value="6" style="flex:1;">
+        <input type="number" id="num-mol-count" min="0" max="200" step="1" value="6" style="width:54px;background:var(--bg);color:var(--text);border:1px solid var(--border);padding:2px 4px;font-size:11px;">
+      </div>
+    </div>
+ <!-- Valence Shiftチェックボックスは上部の #element-legend 各元素行へ自動統合 -->
+    <div class="control-row">
+      <label for="spawn-mol-min">Min / Max Atoms</label>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <input type="number" id="spawn-mol-min" min="2" max="16" step="1" value="3" style="width:54px;background:var(--bg);color:var(--text);border:1px solid var(--border);padding:2px 4px;font-size:11px;">
+        <input type="number" id="spawn-mol-max" min="2" max="16" step="1" value="7" style="width:54px;background:var(--bg);color:var(--text);border:1px solid var(--border);padding:2px 4px;font-size:11px;">
+      </div>
+    </div>
+    <div style="display:flex;gap:6px;">
+      <button type="button" id="btn-spawn-add" style="flex:1;text-align:center;">Add Monomers</button>
+      <button type="button" id="btn-spawn-reset" style="flex:1;text-align:center;color:var(--accent);border-color:var(--accent);">Reset &amp; Spawn</button>
+    </div>
+
+    <div class="section-title" style="margin-top:6px;">[SPAWN PRESETS]</div>
+    <button id="btn-spawn-sym">+ 対称分子 (Symmetric / 振動のみ)</button>
+    <button id="btn-spawn-asym">+ 非対称スイマー (Asymmetric / 推進)</button>
+    <button id="btn-spawn-soup">+ 原始スープ混合 (10分子ランダム)</button>
+  </div>
+
+  <!-- ドロワー3：開発ログ -->
+  <div id="drawer-log" class="drawer-panel">
+    <div class="section-title">[DEV LOGS]</div>
+    <div id="dev-log-list" style="max-height:320px; overflow-y:auto; display:flex; flex-direction:column; gap:6px; font-size:10.5px; line-height:1.4;"></div>
+  </div>
+</div>
+
+<script src="molecules_db.js"></script>
+<script>
+// 1. 原始地球の最小元素セット (CHEMSIM資産ベース)
+const ELEMENTS = {
+  H:  { name: "Hydrogen",   valence: 1, mass: 1.0,  r: 5,  color: "#e2e8f0" },
+  C:  { name: "Carbon",     valence: 4, mass: 2.4,  r: 8,  color: "#64748b" },
+  N:  { name: "Nitrogen",   valence: 3, mass: 2.6,  r: 8,  color: "#38bdf8" },
+  O:  { name: "Oxygen",     valence: 2, mass: 2.8,  r: 7,  color: "#f87171" },
+  P:  { name: "Phosphorus", valence: 3, mass: 3.5,  r: 9,  color: "#fb923c" },
+  S:  { name: "Sulfur",     valence: 2, mass: 3.6,  r: 9,  color: "#facc15" },
+  Fe: { name: "Iron",       valence: 2, mass: 5.0,  r: 10, color: "#a855f7", variableValence: [2, 3] },
+  Mg: { name: "Magnesium",  valence: 2, mass: 3.2,  r: 8,  color: "#34d399" }
+};
+
+// 2. シミュレーション状態
+const WORLD_SCALE = 3;
+const DEFAULT_ZOOM = 1 / WORLD_SCALE;
+const MIN_ZOOM = Math.min(0.25, DEFAULT_ZOOM * 0.8);
+
+const state = {
+  width: 800,
+  height: 600,
+  ventPower: 1.0,
+  geyserCount: 3,
+bondStrengthScale: 1.0,
+  stretchBreakRatio: 1.65,
+  maxMolAtoms: 16,
+  coulombEnabled: true,  temperature: 0.35,
+  drag: 0.96,
+rebindRate: 0.04,
+  initCounts: {
+    H: 20,
+    C: 15,
+    N: 10,
+    O: 10,
+    P: 8,
+    S: 8,
+    Mg: 8,
+    Fe: 9
+  },
+  initMoleculeCount: 6,
+  initMolMinAtoms: 3,
+  initMolMaxAtoms: 7,
+  molecules: [],  monomers: [],
+  photons: [],
+  pulses: [],
+replications: 0,
+  nextMolId: 1,
+timeScale: 1,
+  simTicks: 0,
+  lastSampleTick: 0,
+  kickCountWindow: 0,
+  kicksPerSec: 0,
+ history: [],
+  camZoom: DEFAULT_ZOOM,
+  camPanX: 0,
+  camPanY: 0,
+  isDragging: false,
+  dragLastX: 0,
+  dragLastY: 0
+};
+
+const canvas = document.getElementById("sim-canvas");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+  const wrap = document.getElementById("stage-wrap");
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+  state.width = canvas.width * WORLD_SCALE;
+  state.height = canvas.height * WORLD_SCALE;
+}
+
+window.addEventListener("resize", resize);
+resize();
+
+// 元素凡例の描画＋元素別初期モノマー数の数値入力
+(function initLegend() {
+  const box = document.getElementById("element-legend");
+  if (!box) return;
+  box.innerHTML = "";
+Object.entries(ELEMENTS).forEach(([sym, spec]) => {
+    const div = document.createElement("div");
+    div.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:4px;";
+    const vText = sym === "Fe" ? "2-3(4)" : (spec.variableValence ? "2/3" : spec.valence);
+    const initVal = state.initCounts[sym] ?? 0;
+    div.innerHTML =
+      `<span><span class="dot" style="background:${spec.color}"></span>${sym} (v:${vText})</span>` +
+      `<input type="number" id="spawn-cnt-${sym}" min="0" max="999" step="1" value="${initVal}" ` +
+      `style="width:48px;background:#070b14;color:#e2e8f0;border:1px solid #1e293b;padding:1px 3px;font-size:11px;text-align:right;">`;
+    box.appendChild(div);
+
+    const input = div.querySelector(`#spawn-cnt-${sym}`);
+    input.addEventListener("input", () => {
+      const val = Math.max(0, Math.floor(Number(input.value) || 0));
+      state.initCounts[sym] = val;
+    });
+  });
+})();
+
+
+// 3. 分子生成ユーティリティ
+function createMolecule(templateName, cx, cy, targetAtoms = null) {
+  const atoms = [];
+  const bonds = [];
+  let isSymmetric = false;
+
+
+  if (templateName === "SYMMETRIC") {
+    // 対称分子: 中心Feの周囲にOとCが完全対称配置 (ねじれ=0)
+    isSymmetric = true;
+    atoms.push(makeAtom("Fe", cx, cy));
+    atoms.push(makeAtom("O", cx - 26, cy));
+    atoms.push(makeAtom("O", cx + 26, cy));
+    atoms.push(makeAtom("C", cx, cy - 26));
+    atoms.push(makeAtom("C", cx, cy + 26));
+    bonds.push(makeBond(0, 1, 26, 0.0));
+    bonds.push(makeBond(0, 2, 26, 0.0));
+    bonds.push(makeBond(0, 3, 26, 0.0));
+    bonds.push(makeBond(0, 4, 26, 0.0));
+  } else if (templateName === "ASYMMETRIC") {
+    // 非対称スイマー: Feを核に片側へC-C-Sの尾とねじれ角を持つ
+    isSymmetric = false;
+    const ang = Math.random() * Math.PI * 2;
+    const cos = Math.cos(ang), sin = Math.sin(ang);
+    const rot = (dx, dy) => [cx + dx * cos - dy * sin, cy + dx * sin + dy * cos];
+
+    const coords = [
+      ["Fe", 0, 0],
+      ["S", -24, -10],
+      ["C", -24, 14],
+      ["N", -48, 4],
+      ["O", 22, -16],
+      ["H", -64, -6]
+    ];
+    coords.forEach(([type, dx, dy]) => {
+      const [x, y] = rot(dx, dy);
+      atoms.push(makeAtom(type, x, y));
+    });
+    bonds.push(makeBond(0, 1, 26, 0.65));
+    bonds.push(makeBond(0, 2, 27, -0.45));
+    bonds.push(makeBond(1, 3, 26, 0.35));
+    bonds.push(makeBond(2, 3, 26, -0.35));
+    bonds.push(makeBond(0, 4, 27, 0.50));
+    bonds.push(makeBond(3, 5, 19, 0.20));
+ } else {
+    // ランダム原始分子 (対称・非対称を自動生成)
+    const count = (typeof targetAtoms === "number" && Number.isFinite(targetAtoms))
+      ? Math.max(2, Math.min(16, Math.floor(targetAtoms)))
+      : (4 + Math.floor(Math.random() * 4));
+    const pool = ["C", "N", "O", "S", "P", "Mg", "H"];
+    atoms.push(makeAtom("Fe", cx, cy));
+    for (let i = 1; i < count; i++) {
+      const parentIdx = Math.floor(Math.random() * i);
+      const p = atoms[parentIdx];
+      const a = Math.random() * Math.PI * 2;
+      const dist = 22 + Math.random() * 8;
+      const type = pool[Math.floor(Math.random() * pool.length)];
+      atoms.push(makeAtom(type, p.x + Math.cos(a) * dist, p.y + Math.sin(a) * dist));
+      const torsion = (Math.random() - 0.5) * 1.4;
+      bonds.push(makeBond(parentIdx, i, dist, torsion));
+    }
+    isSymmetric = false;
+  }
+
+ state.molecules.push({
+    id: state.nextMolId++,
+    atoms,
+    bonds,
+    isSymmetric,
+    avgSpeed: 0,
+    strain: 0
+  });
+}
+
+function makeAtom(type, x, y) {
+  const spec = ELEMENTS[type];
+  return {
+    type,
+    x,
+    y,
+    vx: (Math.random() - 0.5) * 0.5,
+    vy: (Math.random() - 0.5) * 0.5,
+    mass: spec.mass,
+    r: spec.r,
+  energy: 0,
+    valenceState: spec.valence, // Feは 2 <-> 3 で遷移
+    excitedTimer: 0,
+    slotAtom: null // 側面仮止めスロット（フリー材料を1つ保持）
+  };
+}
+
+function spawnMonomers(input) {
+  const pool = ["Fe", "C", "N", "O", "S", "H", "P", "Mg"];
+  const items = [];
+  if (input && typeof input === "object") {
+    for (const type of pool) {
+      const n = Math.max(0, Math.floor(Number(input[type]) || 0));
+      for (let k = 0; k < n; k++) items.push(type);
+    }
+  } else {
+    const count = Math.max(0, Math.floor(Number(input) || 0));
+    for (let i = 0; i < count; i++) {
+      items.push(pool[Math.floor(Math.random() * pool.length)]);
+    }
+  }
+  for (const type of items) {
+    const a = makeAtom(
+      type,
+      40 + Math.random() * (state.width - 80),
+      40 + Math.random() * (state.height - 80)
+    );
+    a.vx = (Math.random() - 0.5) * 1.4;
+    a.vy = (Math.random() - 0.5) * 1.4;
+    state.monomers.push(a);
+  }
+}
+function makeBond(a, b, restLen, torsion) {
+  return {
+    a,
+    b,
+    restLen,
+    torsion, // 擬似3Dねじれ角パラメータ (-1.0 ~ +1.0)
+    k: 0.14
+  };
+}
+
+// 元素ペアごとの化学的結合強度（大きいほど熱・張力に対して切れにくい）
+function getBondStrength(typeA, typeB) {
+  const key = typeA < typeB ? `${typeA}-${typeB}` : `${typeB}-${typeA}`;
+  const table = {
+    "C-C": 1.60, "C-N": 1.50, "C-O": 1.55, "N-N": 1.45,
+    "C-H": 1.35, "H-O": 1.40, "H-N": 1.30, "H-H": 1.30,
+    "C-S": 1.10, "C-P": 1.05, "O-P": 1.00, "H-S": 1.05,
+    "Fe-S": 0.85, "O-S": 0.90, "N-O": 0.90,
+    "S-S": 0.72, "O-O": 0.65, "P-P": 0.68
+  };
+  if (table[key] !== undefined) return table[key];
+if (typeA === "Fe" || typeB === "Fe" || typeA === "Mg" || typeB === "Mg") return 0.65;
+  return 1.0;
+}
+
+// 元素ごとの簡易電荷傾向（プラス：金属・水素、中性：炭素、マイナス：酸素・リン・硫黄・窒素）
+function getElementCharge(type) {
+  const charges = {
+    Fe: 1.0,
+    Mg: 0.9,
+    H: 0.15,
+    C: 0.0,
+    N: -0.25,
+    S: -0.4,
+    P: -0.5,
+    O: -0.6
+  };
+  return charges[type] ?? 0.0;
+}
+
+
+// 単一地下熱源から不規則な位置・開口サイズの噴出孔群へエネルギーを分配するモデル
+function getGeysers(tick) {
+  const MAX_GEYSERS = 8;
+  const DEFAULT_WORLD_DEPTH = 260;
+  const MIN_HALF_DEPTH = 5;
+  const DEFAULT_SOURCE_X = 0.48;
+  const DEFAULT_SOURCE_SPREAD = 0.22;
+  const DEFAULT_MAGMA_PULSE = 0.80;
+  const Z_SPREAD_RATIO = 0.62;
+  const BASE_Y_OFFSET = 12;
+  const Y_JITTER_SPAN = 14;
+  const MIN_APERTURE = 0.40;
+  const APERTURE_SPAN = 1.05;
+  const MAGMA_MASTER_PERIOD = 780;
+  const MAGMA_HARMONIC_PERIOD = 310;
+  const VENT_LOCAL_MIN_PERIOD = 290;
+  const VENT_LOCAL_PERIOD_SPAN = 410;
+  const MIN_CONDUIT_ACTIVITY = 0.14;
+  const HASH_A = 12.9898;
+  const HASH_B = 78.233;
+  const HASH_C = 43758.5453;
+
+  const count = Math.max(0, Math.min(MAX_GEYSERS, Math.floor(Number(state.geyserCount) || 0)));
+  if (count === 0) return [];
+  const halfDepth = Math.max(MIN_HALF_DEPTH, (state.worldDepth ?? DEFAULT_WORLD_DEPTH) * 0.5);
+  const sourceX = state.sourcePosX ?? DEFAULT_SOURCE_X;
+  const sourceSpread = state.sourceSpread ?? DEFAULT_SOURCE_SPREAD;
+  const magmaPulse = state.magmaPulse ?? DEFAULT_MAGMA_PULSE;
+  const seedOffset = Number(state.worldSeed) || 0;
+
+  const hash01 = (idx, salt) => {
+    const raw = Math.sin((idx + 1) * HASH_A + salt * HASH_B + seedOffset) * HASH_C;
+    return raw - Math.floor(raw);
+  };
+
+  // 単一地下熱源全体の呼吸波（大元の圧力変動）
+  const masterPhase = (2 * Math.PI * tick) / MAGMA_MASTER_PERIOD;
+  const harmonicPhase = (2 * Math.PI * tick) / MAGMA_HARMONIC_PERIOD + 0.9;
+  const magmaWave = 0.5 + 0.35 * Math.sin(masterPhase) + 0.15 * Math.sin(harmonicPhase);
+  const reservoirPressure = Math.max(0.15, 1.0 + magmaPulse * (magmaWave - 0.45) * 1.15);
+
+  const vents = [];
+  for (let i = 0; i < count; i++) {
+    // 重なりを許容する不規則な相対オフセット（-1.0 〜 +1.0）
+    const relX = (hash01(i, 1) + hash01(i, 2) - 1.0);
+    const relZ = (hash01(i, 3) + hash01(i, 4) - 1.0);
+    const xRatio = Math.max(0.06, Math.min(0.94, sourceX + sourceSpread * relX));
+    const zRatio = relZ;
+    const yOffset = BASE_Y_OFFSET + hash01(i, 5) * Y_JITTER_SPAN;
+
+    // 噴出孔ごとの開口サイズ（小さいほど狭い割れ目、大きいほど広い開口部）
+    const aperture = MIN_APERTURE + hash01(i, 6) * APERTURE_SPAN;
+    const localPeriod = VENT_LOCAL_MIN_PERIOD + Math.floor(hash01(i, 7) * VENT_LOCAL_PERIOD_SPAN);
+    const localPhase = hash01(i, 8) * Math.PI * 2;
+
+    // 熱源中心からの距離減衰（中心に近いほど強い熱供給を受ける）
+    const radialNorm = Math.hypot(relX, relZ * 0.75);
+    const proximityGain = Math.exp(-0.85 * radialNorm * radialNorm);
+
+    // 狭い割れ目ほどシャープな間欠性、広い開口ほど連続的な穏やかさを持つ
+    const sharpness = 1.4 + (1.6 - aperture) * 1.1;
+    const localTheta = (2 * Math.PI * tick) / localPeriod + localPhase;
+    const localPulse = Math.pow(0.5 + 0.5 * Math.sin(localTheta), sharpness);
+    const activity = Math.min(1.0, MIN_CONDUIT_ACTIVITY + (1.0 - MIN_CONDUIT_ACTIVITY) * localPulse * reservoirPressure);
+
+    // 出力は熱源接近度と開口面積、および溜まり圧力で決定
+    const fluxScale = (0.45 + 0.85 * proximityGain) * (0.65 + 0.45 * aperture);
+    const power = state.ventPower * fluxScale * activity * reservoirPressure;
+
+    // 高エネルギー励起パケット比率（狭い割れ目 × 高圧力 × 熱源中心付近ほど高い）
+    const narrowness = Math.max(0, Math.min(1, (1.5 - aperture) / 1.1));
+    const excitability = Math.max(0, Math.min(1, (0.25 + 0.75 * narrowness) * proximityGain * activity * (0.4 + 0.6 * magmaPulse)));
+
+    vents.push({
+      x: state.width * xRatio,
+      y: state.height - yOffset,
+      z: halfDepth * Z_SPREAD_RATIO * zRatio,
+      power,
+      activity,
+      aperture,
+      excitability
+    });
+  }
+  return vents;
+}
+// 4. 物理・エネルギー循環ステップ（空間グリッド高速化版：5000オブジェクト対応）
+const GRID_CELL_SIZE = 65;
+const _grid = {
+  cols: 0,
+  rows: 0,
+  monoHead: new Int32Array(0),
+  monoNext: new Int32Array(0),
+  photonHead: new Int32Array(0),
+  photonNext: new Int32Array(0),
+  partHead: new Int32Array(0),
+  partNext: new Int32Array(0),
+  partList: [],
+  partMolIdx: new Int32Array(0),
+  openHead: new Int32Array(0),
+  openNext: new Int32Array(0),
+  openMolIdx: new Int32Array(0),
+  openAtomIdx: new Int32Array(0)
+};
+
+function ensureGridCapacity(w, h, monoCount, photonCount, partCount, openCount) {
+  const cols = Math.max(1, Math.ceil(w / GRID_CELL_SIZE));
+  const rows = Math.max(1, Math.ceil(h / GRID_CELL_SIZE));
+  const cells = cols * rows;
+  _grid.cols = cols;
+  _grid.rows = rows;
+
+  if (_grid.monoHead.length < cells) {
+    _grid.monoHead = new Int32Array(cells);
+    _grid.photonHead = new Int32Array(cells);
+    _grid.partHead = new Int32Array(cells);
+    _grid.openHead = new Int32Array(cells);
+  }
+  if (_grid.monoNext.length < monoCount) _grid.monoNext = new Int32Array(Math.max(monoCount * 2, 256));
+  if (_grid.photonNext.length < photonCount) _grid.photonNext = new Int32Array(Math.max(photonCount * 2, 256));
+  if (_grid.partNext.length < partCount) {
+    const cap = Math.max(partCount * 2, 512);
+    _grid.partNext = new Int32Array(cap);
+    _grid.partMolIdx = new Int32Array(cap);
+  }
+  if (_grid.openNext.length < openCount) {
+    const cap = Math.max(openCount * 2, 512);
+    _grid.openNext = new Int32Array(cap);
+    _grid.openMolIdx = new Int32Array(cap);
+    _grid.openAtomIdx = new Int32Array(cap);
+  }
+}
+
+function getGridCellIndex(x, y) {
+  let cx = (x / GRID_CELL_SIZE) | 0;
+  let cy = (y / GRID_CELL_SIZE) | 0;
+  if (cx < 0) cx = 0; else if (cx >= _grid.cols) cx = _grid.cols - 1;
+  if (cy < 0) cy = 0; else if (cy >= _grid.rows) cy = _grid.rows - 1;
+  return cy * _grid.cols + cx;
+}
+
+function getEffectiveValence(atom) {
+  if (!atom) return 0;
+  const spec = ELEMENTS[atom.type];
+  if (!spec) return 0;
+ if (atom.type === "Fe") {
+    const canShift = state.valenceShiftMap ? state.valenceShiftMap.Fe : true;
+    const base = (atom.valenceState === 3) ? 3 : 2;
+    const shifted = canShift && (atom.valenceShiftTimer > 0 || atom.excitedTimer > 0);
+    return shifted ? 4 : base;
+  }
+  const base = spec.valence || 0;
+  const bonus = (atom.valenceShiftTimer > 0) ? 1 : 0;
+  return base + bonus;
+}
+
+const SIM_PRESETS = [
+  {
+    btnId: "btn-preset-fes",
+    label: "[1:Fe-S]",
+    title: "1: 熱水噴出孔・鉄硫黄ワールド（標準バランス）",
+    counts: { H: 35, C: 25, N: 15, O: 20, P: 10, S: 20, Mg: 10, Fe: 20 },
+    vs: { H: false, C: false, N: false, O: false, P: false, S: false, Mg: false, Fe: true },
+    geyserCount: 4, ventPower: 1.0, temperature: 0.35, maxMolAtoms: 24, initMols: 6
+  },
+  {
+    btnId: "btn-preset-chno",
+    label: "[2:CHNO]",
+    title: "2: 原始スープ・アミノ酸探索（CHNO有機骨格特化）",
+    counts: { H: 60, C: 40, N: 25, O: 30, P: 8, S: 8, Mg: 4, Fe: 6 },
+    vs: { H: false, C: false, N: true, O: true, P: false, S: false, Mg: false, Fe: true },
+    geyserCount: 3, ventPower: 0.9, temperature: 0.32, maxMolAtoms: 32, initMols: 4
+  },
+  {
+    btnId: "btn-preset-poly",
+    label: "[3:POLY]",
+    title: "3: 高密度400粒・巨大鎖状分子合成",
+    counts: { H: 110, C: 95, N: 55, O: 60, P: 25, S: 25, Mg: 15, Fe: 15 },
+    vs: { H: false, C: true, N: true, O: false, P: false, S: false, Mg: false, Fe: true },
+    geyserCount: 4, ventPower: 0.8, temperature: 0.26, maxMolAtoms: 64, initMols: 8
+  },
+  {
+    btnId: "btn-preset-gas",
+    label: "[4:GAS]",
+    title: "4: H2O/CO2/NH3/CH4/H2S小分子からの化学進化",
+    counts: { H: 20, C: 10, N: 10, O: 10, P: 6, S: 6, Mg: 6, Fe: 8 },
+    vs: { H: false, C: false, N: false, O: true, P: false, S: true, Mg: false, Fe: true },
+    geyserCount: 5, ventPower: 1.3, temperature: 0.42, maxMolAtoms: 32, initMols: 0, gasMols: 25
+  },
+  {
+    btnId: "btn-preset-nofe",
+    label: "[5:NO-Fe]",
+    title: "5: 金属なし・純有機スープ対照実験",
+    counts: { H: 55, C: 40, N: 25, O: 30, P: 15, S: 15, Mg: 0, Fe: 0 },
+    vs: { H: false, C: false, N: true, O: true, P: false, S: true, Mg: false, Fe: false },
+    geyserCount: 4, ventPower: 1.0, temperature: 0.34, maxMolAtoms: 32, initMols: 0
+  }
+];
+
+function spawnSmallGasMolecule(kind, cx, cy) {
+  const specs = {
+    H2O: { a: [["O", 0, 0], ["H", -16, 10], ["H", 16, 10]], b: [[0, 1, 18], [0, 2, 18]] },
+    CO2: { a: [["C", 0, 0], ["O", -20, 0], ["O", 20, 0]], b: [[0, 1, 20], [0, 2, 20]] },
+    NH3: { a: [["N", 0, 0], ["H", -16, 10], ["H", 16, 10], ["H", 0, -17]], b: [[0, 1, 18], [0, 2, 18], [0, 3, 18]] },
+    CH4: { a: [["C", 0, 0], ["H", -16, -12], ["H", 16, -12], ["H", -16, 12], ["H", 16, 12]], b: [[0, 1, 19], [0, 2, 19], [0, 3, 19], [0, 4, 19]] },
+    H2S: { a: [["S", 0, 0], ["H", -17, 11], ["H", 17, 11]], b: [[0, 1, 20], [0, 2, 20]] }
+  };
+  const s = specs[kind];
+  if (!s) return;
+  const atoms = s.a.map(([t, dx, dy]) => makeAtom(t, cx + dx, cy + dy));
+  const bonds = s.b.map(([i, j, len]) => makeBond(i, j, len, (Math.random() - 0.5) * 0.4));
+  state.molecules.push({ id: state.nextMolId++, atoms, bonds, isSymmetric: false, avgSpeed: 0, strain: 0 });
+}
+
+function applySimPreset(preset) {
+  state.molecules.length = 0;
+  state.monomers.length = 0;
+  state.photons.length = 0;
+  state.pulses.length = 0;
+  state.simTicks = 0;
+  state.replications = 0;
+  if ("selectedMolId" in state) state.selectedMolId = null;
+
+  state.geyserCount = preset.geyserCount;
+  state.ventPower = preset.ventPower;
+  state.temperature = preset.temperature;
+  state.maxMolAtoms = preset.maxMolAtoms;
+  state.initCounts = { ...preset.counts };
+  state.valenceShiftMap = { ...preset.vs };
+
+  Object.entries(preset.counts).forEach(([el, val]) => {
+    const inp = document.getElementById(`spawn-cnt-${el}`);
+    if (inp) inp.value = String(val);
+  });
+  document.querySelectorAll(".chk-vs-elem").forEach((chk) => {
+    const el = chk.dataset.el;
+    if (el && el in preset.vs) chk.checked = Boolean(preset.vs[el]);
+  });
+
+  const syncPair = (rId, nId, val) => {
+    const r = document.getElementById(rId);
+    const n = document.getElementById(nId);
+    if (r) r.value = String(val);
+    if (n) n.value = String(val);
+  };
+  syncPair("slider-geyser-count", "num-geyser-count", preset.geyserCount);
+  syncPair("slider-max-atoms", "num-max-atoms", preset.maxMolAtoms);
+
+  SIM_PRESETS.forEach((p) => {
+    const el = document.getElementById(p.btnId);
+    if (el) el.classList.toggle("active", p.btnId === preset.btnId);
+  });
+
+  spawnMonomers(preset.counts);
+  for (let i = 0; i < (preset.initMols || 0); i++) {
+    const x = 60 + Math.random() * (state.width - 120);
+    const y = 60 + Math.random() * (state.height - 120);
+    createMolecule("RANDOM", x, y);
+  }
+  if (preset.gasMols > 0) {
+    const kinds = ["H2O", "CO2", "NH3", "CH4", "H2S"];
+    for (let i = 0; i < preset.gasMols; i++) {
+      const x = 60 + Math.random() * (state.width - 120);
+      const y = 60 + Math.random() * (state.height - 120);
+      spawnSmallGasMolecule(kinds[i % kinds.length], x, y);
+    }
+  }
+}
+
+function bindSimPresetButtons() {
+  if (state._simPresetsBound) return;
+  let boundAny = false;
+  SIM_PRESETS.forEach((preset) => {
+    const btn = document.getElementById(preset.btnId);
+    if (!btn) return;
+    btn.addEventListener("click", () => applySimPreset(preset));
+    boundAny = true;
+  });
+  if (boundAny) state._simPresetsBound = true;
+}
+
+function stepSimulation() {
+  bindSimPresetButtons();
+  if (!state.valenceShiftMap) {
+    state.valenceShiftMap = { H: false, C: false, N: false, O: false, P: false, S: false, Mg: false, Fe: true };
+  }
+  if (!state._valenceShiftUiMounted) {
+    const legend = document.getElementById("element-legend");
+    if (legend) {
+      const numInputs = legend.querySelectorAll('input[type="number"]');
+      if (numInputs.length > 0) {
+        numInputs.forEach((inp) => {
+          const row = inp.parentElement;
+          if (!row || row.querySelector(".chk-vs-elem")) return;
+          const m = (row.textContent || "").match(/\b(Fe|Mg|H|C|N|O|P|S)\b/);
+          const el = m ? m[1] : null;
+          if (!el) return;
+
+          inp.style.width = "38px";
+
+          const chk = document.createElement("input");
+          chk.type = "checkbox";
+          chk.className = "chk-vs-elem";
+          chk.dataset.el = el;
+          chk.checked = Boolean(state.valenceShiftMap[el]);
+          chk.title = el + " : Valence Shift ON/OFF";
+          chk.style.cssText = "margin-left:3px;width:13px;height:13px;cursor:pointer;flex-shrink:0;";
+          chk.addEventListener("change", () => {
+            state.valenceShiftMap[el] = chk.checked;
+          });
+          inp.insertAdjacentElement("afterend", chk);
+        });
+        state._valenceShiftUiMounted = true;
+      }
+    }
+  }
+
+  const geysers = getGeysers(state.simTicks);  const gLen = geysers.length;  const worldW = state.width;
+  const worldH = state.height;
+
+// 各間欠泉の開口サイズと励起度に応じた2種エネルギーパケット（thermal / excite）の3D放出
+  const MIN_EMIT_POWER = 0.02;
+  const EMIT_PROB_COEFF = 0.16;
+  const DEFAULT_APERTURE = 0.9;
+  const DEFAULT_EXCITABILITY = 0.25;
+  const BASE_SPAWN_SPAN_X = 38;
+  const BASE_SPAWN_SPAN_Z = 22;
+  const BASE_FAN_ANGLE = 0.52;
+  const MIN_JET_SPEED = 1.45;
+  const RANDOM_JET_SPEED = 1.9;
+  const ACTIVITY_JET_BOOST = 1.1;
+  const Z_SPREAD_VEL_RATIO = 0.75;
+  const BASE_PACKET_ENERGY = 0.52;
+  const EXCITE_ENERGY_MULT = 1.25;
+  const PACKET_LIFE_TICKS = 180;
+
+  for (let gi = 0; gi < gLen; gi++) {
+    const g = geysers[gi];
+    if (g.power > MIN_EMIT_POWER && Math.random() < EMIT_PROB_COEFF * g.power) {
+      const aperture = Math.max(0.35, Math.min(1.6, g.aperture ?? DEFAULT_APERTURE));
+      const excitability = Math.max(0, Math.min(1, g.excitability ?? DEFAULT_EXCITABILITY));
+      const isExcite = Math.random() < excitability;
+
+      // 狭い割れ目ほど噴出幅が絞られ、鋭い上向き角度と高速ジェットになる
+      const fanHalfAngle = BASE_FAN_ANGLE * (0.45 + 0.55 * aperture);
+      const angle = -Math.PI * 0.5 + (Math.random() - 0.5) * 2 * fanHalfAngle;
+      const nozzleSpeedMult = 1.28 - 0.26 * aperture;
+      const speed = (MIN_JET_SPEED + Math.random() * RANDOM_JET_SPEED + g.activity * ACTIVITY_JET_BOOST) * nozzleSpeedMult;
+      const gz = g.z || 0;
+
+      state.photons.push({
+        x: g.x + (Math.random() - 0.5) * BASE_SPAWN_SPAN_X * aperture,
+        y: g.y,
+        z: gz + (Math.random() - 0.5) * BASE_SPAWN_SPAN_Z * aperture,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        vz: (Math.random() - 0.5) * speed * Z_SPREAD_VEL_RATIO,
+        energy: BASE_PACKET_ENERGY * g.power * (isExcite ? EXCITE_ENERGY_MULT : 1.0),
+        life: PACKET_LIFE_TICKS,
+        kind: isExcite ? "excite" : "thermal"
+      });
+    }
+  }
+
+// 光子の3D移動（swap-and-popで配列詰めコストをO(1)化）
+  const photons = state.photons;
+  const photonZBound = Math.max(5, (state.worldDepth || 260) * 0.5);
+  for (let i = photons.length - 1; i >= 0; i--) {
+    const p = photons[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.z = (p.z || 0) + (p.vz || 0);
+    p.life--;
+    if (p.life <= 0 || p.y < 0 || p.x < 0 || p.x > worldW || Math.abs(p.z) > photonZBound) {
+      const last = photons.pop();
+      if (i < photons.length) photons[i] = last;
+    }
+  }
+
+  // パルス波（クリック時の視覚エフェクト）
+  for (let i = state.pulses.length - 1; i >= 0; i--) {
+    state.pulses[i].r += 4;
+    state.pulses[i].alpha -= 0.03;
+    if (state.pulses[i].alpha <= 0) state.pulses.splice(i, 1);
+  }
+
+// プレパラート奥行き厚み（worldDepth）の初期化と調整スライダー自動マウント
+  const DEFAULT_WORLD_DEPTH = 260;
+  const MAX_WORLD_DEPTH = 800;
+  if (state.worldDepth === undefined) state.worldDepth = DEFAULT_WORLD_DEPTH;
+  if (!document.getElementById("ctrl-world-depth")) {
+    const anchor = document.getElementById("stat-elapsed");
+    const host = (anchor && anchor.parentElement && anchor.parentElement.parentElement) || document.body;
+    const wrap = document.createElement("div");
+    wrap.id = "ctrl-world-depth";
+    wrap.style.cssText = "margin-top:6px;padding:4px 6px;background:rgba(15,23,42,0.75);border:1px solid rgba(56,189,248,0.25);border-radius:4px;font:11px monospace;color:#cbd5e1;display:flex;align-items:center;gap:6px;";
+    wrap.innerHTML = '<span>DEPTH(Z):</span><input id="slider-world-depth" type="range" min="10" max="' + MAX_WORLD_DEPTH + '" step="10" value="' + state.worldDepth + '" style="flex:1;cursor:pointer;"><span id="val-world-depth">' + state.worldDepth + '</span>';
+    host.appendChild(wrap);    const sl = document.getElementById("slider-world-depth");
+    const vl = document.getElementById("val-world-depth");
+    if (sl) {
+      sl.addEventListener("input", (e) => {
+        state.worldDepth = Number(e.target.value);
+        if (vl) vl.textContent = String(state.worldDepth);
+      });
+    }
+  }
+  const halfDepth = Math.max(5, state.worldDepth * 0.5);
+
+  // フリー材料原子のブラウン運動・熱対流・3D壁反射（前後ガラス板を含む）
+  const monomers = state.monomers;
+  const tempMono = state.temperature * 0.45;
+  const drag = state.drag;
+  for (let i = 0, len = monomers.length; i < len; i++) {
+    const m = monomers[i];
+    if (m.z === undefined) {
+      m.z = (Math.random() - 0.5) * state.worldDepth;
+      m.vz = 0;
+    }
+  const Z_THERMAL_NOISE_RATIO = 0.75;
+    const flow = getConvectionFlow(m.x, m.y, m.z);
+    m.vx += (Math.random() - 0.5) * tempMono + flow.fx;
+    m.vy += (Math.random() - 0.5) * tempMono + flow.fy;
+    m.vz += (Math.random() - 0.5) * tempMono * Z_THERMAL_NOISE_RATIO + flow.fz;
+    m.vx *= drag;
+    m.vy *= drag;
+    m.vz *= drag;
+    m.x += m.vx;
+    m.y += m.vy;
+    m.z += m.vz;
+    const pad = m.r + 6;
+    if (m.x < pad) { m.x = pad; m.vx *= -0.8; }
+    if (m.x > worldW - pad) { m.x = worldW - pad; m.vx *= -0.8; }
+    if (m.y < pad) { m.y = pad; m.vy *= -0.8; }
+    if (m.y > worldH - pad) { m.y = worldH - pad; m.vy *= -0.8; }
+    const zLim = Math.max(2, halfDepth - m.r);
+    if (m.z < -zLim) { m.z = -zLim; m.vz *= -0.8; }
+    if (m.z > zLim) { m.z = zLim; m.vz *= -0.8; }
+  }
+  // 光子とモノマーの空間グリッド構築（4-1と4-5の高速検索用）
+  ensureGridCapacity(worldW, worldH, monomers.length + 64, photons.length + 16, 0, 0);
+  const cols = _grid.cols;
+  const rows = _grid.rows;
+  const cellCount = cols * rows;
+
+  _grid.photonHead.fill(-1, 0, cellCount);
+  const photonAlive = new Uint8Array(photons.length);
+  for (let i = 0, len = photons.length; i < len; i++) {
+    photonAlive[i] = 1;
+    const c = getGridCellIndex(photons[i].x, photons[i].y);
+    _grid.photonNext[i] = _grid.photonHead[c];
+    _grid.photonHead[c] = i;
+  }
+
+  _grid.monoHead.fill(-1, 0, cellCount);
+  const monoAlive = new Uint8Array(monomers.length);
+  for (let i = 0, len = monomers.length; i < len; i++) {
+    monoAlive[i] = 1;
+    const c = getGridCellIndex(monomers[i].x, monomers[i].y);
+    _grid.monoNext[i] = _grid.monoHead[c];
+    _grid.monoHead[c] = i;
+  }
+  let photonRemoved = false;
+  let monoRemoved = false;
+
+  let excitedTotal = 0;
+  let symSpeedSum = 0, symCount = 0;
+  let asymSpeedSum = 0, asymCount = 0;
+
+  // 各分子の物理演算（分裂・還元に備えて逆順ループ）
+  for (let mIdx = state.molecules.length - 1; mIdx >= 0; mIdx--) {
+    const mol = state.molecules[mIdx];
+    const atoms = mol.atoms;
+    const bonds = mol.bonds;
+
+    // 分子内の最初のFe原子を事前取得（find連発を回避）
+    let firstFe = null;
+    for (let i = 0; i < atoms.length; i++) {
+      if (atoms[i].type === "Fe") { firstFe = atoms[i]; break; }
+    }
+
+ // 4-1. 環境からのエネルギー獲得（複数間欠泉の3D熱勾配＋近傍セル3D光子衝突）
+    for (let ai = 0; ai < atoms.length; ai++) {
+      const atom = atoms[ai];
+      const az = atom.z || 0;
+      if (atom.type === "Fe") {
+        let thermalGain = 0;
+        for (let gi = 0; gi < gLen; gi++) {
+          const g = geysers[gi];
+          const d = Math.hypot(atom.x - g.x, atom.y - g.y, az - (g.z || 0));
+          thermalGain += (g.power * 16) / (d + 95);
+        }
+        atom.energy += thermalGain * 0.16;
+      }
+
+     // 3D光子キャッチ（2種パケット分化：熱拡散 thermal / 化学励起 excite）
+      if (photons.length > 0) {
+        const PHOTON_HIT_MARGIN = 9;
+        const EXCITE_FE_GAIN_MULT = 1.65;
+        const THERMAL_FE_GAIN_MULT = 0.75;
+        const EXCITE_VALENCE_TICKS = 110;
+        const EXCITE_STRAIN_BOOST = 0.06;
+        const THERMAL_IMPULSE_SCALE = 0.35;
+
+        const hitR = atom.r + PHOTON_HIT_MARGIN;
+        const hitRSq = hitR * hitR;
+        const cx = Math.max(0, Math.min(cols - 1, (atom.x / GRID_CELL_SIZE) | 0));
+        const cy = Math.max(0, Math.min(rows - 1, (atom.y / GRID_CELL_SIZE) | 0));
+        const minX = cx > 0 ? cx - 1 : 0, maxX = cx < cols - 1 ? cx + 1 : cols - 1;
+        const minY = cy > 0 ? cy - 1 : 0, maxY = cy < rows - 1 ? cy + 1 : rows - 1;
+        const allowShift = Boolean(state.valenceShiftMap && state.valenceShiftMap[atom.type]);
+
+        for (let gy = minY; gy <= maxY; gy++) {
+          const rowOff = gy * cols;
+          for (let gx = minX; gx <= maxX; gx++) {
+            for (let pi = _grid.photonHead[rowOff + gx]; pi !== -1; pi = _grid.photonNext[pi]) {
+              if (!photonAlive[pi]) continue;
+              const p = photons[pi];
+              const dx = atom.x - p.x;
+              const dy = atom.y - p.y;
+              const dz = az - (p.z || 0);
+              if (dx * dx + dy * dy + dz * dz < hitRSq) {
+                const isExcite = p.kind === "excite";
+                const pEnergy = p.energy || 0.4;
+
+                if (isExcite) {
+                  // 高エネルギー励起パケット：Fe即時励起、または非金属原子の結合手+1シフト・歪み付与
+                  if (firstFe) {
+                    firstFe.energy += pEnergy * EXCITE_FE_GAIN_MULT;
+                  }
+                  if (allowShift && atom.type !== "Fe") {
+                    atom.valenceShiftTimer = Math.max(atom.valenceShiftTimer || 0, EXCITE_VALENCE_TICKS);
+                  }
+                  mol.strain = Math.min(1.0, (mol.strain || 0) + EXCITE_STRAIN_BOOST * pEnergy);
+                } else {
+                  // 穏やかな熱パケット：緩やかなFe蓄熱と、運動エネルギー（並進推進キック）の付与
+                  if (firstFe) {
+                    firstFe.energy += pEnergy * THERMAL_FE_GAIN_MULT;
+                  }
+                  const invMass = 1 / Math.max(1, atom.mass || 1);
+                  const kick = pEnergy * THERMAL_IMPULSE_SCALE * invMass;
+                  atom.vx += ((p.vx || 0) * 0.25 + (Math.random() - 0.5)) * kick;
+                  atom.vy += ((p.vy || 0) * 0.25 - 0.35) * kick;
+                  atom.vz += ((p.vz || 0) * 0.25 + (Math.random() - 0.5)) * kick;
+                }
+
+                photonAlive[pi] = 0;
+                photonRemoved = true;
+              }
+            }
+          }
+        }
+      }
+
+      // Fe 可変価数スイッチ (2 <-> 3)
+      if (atom.type === "Fe") {
+        if (atom.valenceState === 2 && atom.energy >= 1.0) {
+          atom.valenceState = 3;
+          atom.excitedTimer = 18;
+          atom.energy -= 1.0;
+        }
+        if (atom.valenceState === 3) {
+          excitedTotal++;
+          atom.excitedTimer--;
+          if (atom.excitedTimer <= 0) {
+            releaseKineticKick(mol, atom);
+            atom.valenceState = 2;
+          }
+        }
+      }
+    }
+
+  // 3Dローカル座標(z, vz)と分子の3D回転状態の初期化
+    for (let ai = 0, aLen = atoms.length; ai < aLen; ai++) {
+      const a = atoms[ai];
+      if (a.z === undefined) {
+        a.z = (Math.random() - 0.5) * 12;
+        a.vz = 0;
+      }
+    }
+    if (mol.rotX === undefined) {
+      mol.rotX = (Math.random() - 0.5) * 0.7;
+      mol.rotY = (Math.random() - 0.5) * 0.7;
+      mol.vRotX = (Math.random() - 0.5) * 0.012;
+      mol.vRotY = (Math.random() - 0.5) * 0.012;
+    }
+
+    // 4-2. 3Dバネ結合力（x, y, z の3次元距離で結合長を維持）
+    const neighborLists = Array.from({ length: atoms.length }, () => []);
+    for (let bi = 0, bLen = bonds.length; bi < bLen; bi++) {
+      const b = bonds[bi];
+      const a1 = atoms[b.a];
+      const a2 = atoms[b.b];
+      neighborLists[b.a].push(b.b);
+      neighborLists[b.b].push(b.a);
+
+      const dx = a2.x - a1.x;
+      const dy = a2.y - a1.y;
+      const dz = a2.z - a1.z;
+      const dist = Math.hypot(dx, dy, dz) || 0.001;
+      const isExcitedBond = (a1.type === "Fe" && a1.valenceState === 3) || (a2.type === "Fe" && a2.valenceState === 3);
+      const targetLen = isExcitedBond ? b.restLen * 1.18 : b.restLen;
+      const force = (dist - targetLen) * b.k;
+      const fx = (dx / dist) * force;
+      const fy = (dy / dist) * force;
+      const fz = (dz / dist) * force + b.torsion * 0.035;
+
+      a1.vx += fx / a1.mass;
+      a1.vy += fy / a1.mass;
+      a1.vz += fz / a1.mass;
+      a2.vx -= fx / a2.mass;
+      a2.vy -= fy / a2.mass;
+      a2.vz -= fz / a2.mass;
+    }
+
+    // 4-2b. 非共有電子対（ローンペア）によるVSEPR立体折れ曲がり力（H-O-Hの折れ線・Nの三角錐を創発）
+    const LONE_PAIR_PUSH = { O: 0.42, S: 0.34, N: 0.30, P: 0.26 };
+    for (let ai = 0, aLen = atoms.length; ai < aLen; ai++) {
+      const center = atoms[ai];
+      const lpStrength = LONE_PAIR_PUSH[center.type];
+      const nbs = neighborLists[ai];
+      if (!lpStrength || nbs.length < 2) continue;
+
+      let sx = 0, sy = 0, sz = 0;
+      for (let k = 0; k < nbs.length; k++) {
+        const nb = atoms[nbs[k]];
+        const ux = nb.x - center.x;
+        const uy = nb.y - center.y;
+        const uz = nb.z - center.z;
+        const uLen = Math.hypot(ux, uy, uz) || 1;
+        sx += ux / uLen;
+        sy += uy / uLen;
+        sz += uz / uLen;
+      }
+      let sLen = Math.hypot(sx, sy, sz);
+      // 一直線（180度対称）に固まっている場合はZ方向へ微小な対称性破れを与えて立体折れ曲がりを誘発
+      if (sLen < 0.15) {
+        sz = (ai & 1) ? 1.0 : -1.0;
+        sx = 0.15;
+        sLen = Math.hypot(sx, sy, sz);
+      }
+      const pushX = (sx / sLen) * lpStrength;
+      const pushY = (sy / sLen) * lpStrength;
+      const pushZ = (sz / sLen) * lpStrength;
+
+      // ローンペアが張り出す逆側へ隣接原子を押し下げ、中心原子は反作用を受ける
+      for (let k = 0; k < nbs.length; k++) {
+        const nb = atoms[nbs[k]];
+        nb.vx += pushX / nb.mass;
+        nb.vy += pushY / nb.mass;
+        nb.vz += pushZ / nb.mass;
+        center.vx -= (pushX / center.mass) / nbs.length;
+        center.vy -= (pushY / center.mass) / nbs.length;
+        center.vz -= (pushZ / center.mass) / nbs.length;
+      }
+    }
+
+    // 4-3. 分子内非結合原子間の3D立体反発（四面体角や立体交差を形成）
+    for (let i = 0, aLen = atoms.length; i < aLen; i++) {
+      const a1 = atoms[i];
+      for (let j = i + 1; j < aLen; j++) {
+        const a2 = atoms[j];
+        const dx = a2.x - a1.x;
+        const dy = a2.y - a1.y;
+        const dz = a2.z - a1.z;
+        const minDist = a1.r + a2.r + 16;
+        const dSq = dx * dx + dy * dy + dz * dz;
+        if (dSq < minDist * minDist) {
+          const dist = Math.sqrt(dSq) || 0.001;
+          const push = (minDist - dist) * 0.065;
+          const fx = (dx / dist) * push;
+          const fy = (dy / dist) * push;
+          const fz = (dz / dist) * push;
+          a1.vx -= fx / a1.mass;
+          a1.vy -= fy / a1.mass;
+          a1.vz -= fz / a1.mass;
+          a2.vx += fx / a2.mass;
+          a2.vy += fy / a2.mass;
+          a2.vz += fz / a2.mass;
+        }
+      }
+    }
+
+    // 4-4. ブラウン運動、熱対流、粘性、3D位置更新、薄層Z境界と壁反射
+    let molVx = 0, molVy = 0, zMean = 0;
+    const tempMol = state.temperature * 0.35;
+    for (let ai = 0, aLen = atoms.length; ai < aLen; ai++) {
+      const atom = atoms[ai];
+    if (atom.valenceShiftTimer > 0) {
+        atom.valenceShiftTimer--;
+      }
+      const allowShift = Boolean(state.valenceShiftMap && state.valenceShiftMap[atom.type]);
+
+    const PLUME_MIN_ACTIVITY = 0.6;
+      const PLUME_BASE_RADIUS = 56;
+      const PLUME_EXPAND_RADIUS = 68;
+      const PLUME_BOTTOM_OFFSET = 20;
+      const PLUME_HEIGHT_SPAN = 280;
+      const PLUME_LIFT_COEFF = 0.016;
+      const PLUME_SPREAD_COEFF = 0.0045;
+      const PLUME_SHIFT_PROB = 0.012;
+      const PLUME_SHIFT_TICKS = 90;
+      const Z_MOL_NOISE_RATIO = 0.8;
+
+      const az = atom.z || 0;
+      const flow = getConvectionFlow(atom.x, atom.y, az);
+      let plumeVx = 0, plumeVy = 0, plumeVz = 0;
+      for (let gi = 0; gi < gLen; gi++) {
+        const g = geysers[gi];
+        if (g.activity > PLUME_MIN_ACTIVITY) {
+          const dx = atom.x - g.x;
+          const dy = atom.y - g.y;
+          const dz = az - (g.z || 0);
+          if (dy < PLUME_BOTTOM_OFFSET && dy > PLUME_BOTTOM_OFFSET - PLUME_HEIGHT_SPAN) {
+            const heightRatio = Math.max(0, Math.min(1, (PLUME_BOTTOM_OFFSET - dy) / PLUME_HEIGHT_SPAN));
+            const coneRadius = PLUME_BASE_RADIUS + PLUME_EXPAND_RADIUS * heightRatio;
+            const radialDist = Math.hypot(dx, dz);
+            if (radialDist < coneRadius) {
+              const falloff = 1 - radialDist / coneRadius;
+              plumeVy -= g.power * PLUME_LIFT_COEFF * falloff;
+              if (radialDist > 0.001) {
+                const spread = g.power * PLUME_SPREAD_COEFF * heightRatio * falloff;
+                plumeVx += (dx / radialDist) * spread;
+                plumeVz += (dz / radialDist) * spread;
+              }
+              // 噴出口の3D活性プルーム内で、チェック済み元素（Fe以外）に一時的な結合手+1を付与
+              if (allowShift && atom.type !== "Fe" && !(atom.valenceShiftTimer > 0)) {
+                if (Math.random() < PLUME_SHIFT_PROB * g.power) {
+                  atom.valenceShiftTimer = PLUME_SHIFT_TICKS;
+                }
+              }
+            }
+          }
+        }
+      }
+      // FeのチェックがOFFのときは励起状態(3)を通常状態(2)へ戻す
+      if (atom.type === "Fe" && !allowShift && atom.valenceState === 3) {
+        atom.valenceState = 2;
+        atom.excitedTimer = 0;
+      }
+      atom.vx += (Math.random() - 0.5) * tempMol + flow.fx + plumeVx;
+      atom.vy += (Math.random() - 0.5) * tempMol + flow.fy + plumeVy;
+      atom.vz += (Math.random() - 0.5) * tempMol * Z_MOL_NOISE_RATIO + flow.fz + plumeVz;
+      atom.vx *= drag;
+      atom.vy *= drag;
+      atom.vz *= drag;
+      atom.x += atom.vx;
+      atom.y += atom.vy;
+      atom.z += atom.vz;
+
+      const pad = atom.r + 6;
+      if (atom.x < pad) { atom.x = pad; atom.vx *= -0.7; }
+      if (atom.x > worldW - pad) { atom.x = worldW - pad; atom.vx *= -0.7; }
+      if (atom.y < pad) { atom.y = pad; atom.vy *= -0.7; }
+      if (atom.y > worldH - pad) { atom.y = worldH - pad; atom.vy *= -0.7; }
+
+   const zLim = Math.max(4, halfDepth - atom.r);
+      if (atom.z < -zLim) { atom.z = -zLim; atom.vz *= -0.7; }
+      if (atom.z > zLim) { atom.z = zLim; atom.vz *= -0.7; }
+
+      molVx += atom.vx;
+      molVy += atom.vy;
+    }
+
+    // 熱と移動に応じた緩やかな3D自転（タンブリング）更新
+    mol.vRotX = (mol.vRotX + (Math.random() - 0.5) * state.temperature * 0.0015) * 0.985;
+    mol.vRotY = (mol.vRotY + (Math.random() - 0.5) * state.temperature * 0.0015) * 0.985;
+    mol.rotX += mol.vRotX;
+    mol.rotY += mol.vRotY;
+
+    // 結合次数を事前配列化（bonds.filterのO(B)ループを廃止）
+    const deg = new Uint8Array(state.maxMolAtoms + 16);
+    for (let bi = 0; bi < bonds.length; bi++) {
+      deg[bonds[bi].a]++;
+      deg[bonds[bi].b]++;
+    }
+
+    // 4-5. 側面仮止めスロットの熱解離・吸着、および主鎖への自発的成長（空間グリッド検索）
+    let filledSlots = 0;
+    const origAtomCount = atoms.length;
+    for (let ai = 0; ai < origAtomCount; ai++) {
+      const atom = atoms[ai];
+      if (atom.slotAtom) {
+        if (Math.random() < state.temperature * 0.0012) {
+          const released = atom.slotAtom;
+          atom.slotAtom = null;
+          released.vx = (Math.random() - 0.5) * 1.5;
+          released.vy = (Math.random() - 0.5) * 1.5;
+          monomers.push(released);
+          continue;
+        }
+        filledSlots++;
+        atom.slotAtom.x = atom.x + 14;
+        atom.slotAtom.y = atom.y - 14;
+        continue;
+      }
+
+      const cx = Math.max(0, Math.min(cols - 1, (atom.x / GRID_CELL_SIZE) | 0));
+      const cy = Math.max(0, Math.min(rows - 1, (atom.y / GRID_CELL_SIZE) | 0));
+      const minX = cx > 0 ? cx - 1 : 0, maxX = cx < cols - 1 ? cx + 1 : cols - 1;
+   const minY = cy > 0 ? cy - 1 : 0, maxY = cy < rows - 1 ? cy + 1 : rows - 1;
+      const maxValence = getEffectiveValence(atom);
+      let captured = false;
+
+      for (let gy = minY; gy <= maxY && !captured; gy++) {
+        const rowOff = gy * cols;
+        for (let gx = minX; gx <= maxX && !captured; gx++) {
+          for (let mi = _grid.monoHead[rowOff + gx]; mi !== -1; mi = _grid.monoNext[mi]) {
+            if (!monoAlive[mi]) continue;
+          const mono = monomers[mi];
+            const dx = atom.x - mono.x;
+            const dy = atom.y - mono.y;
+            const dz = (atom.z || 0) - (mono.z || 0);
+            const reach = atom.r + mono.r + 10;
+            if (dx * dx + dy * dy + dz * dz < reach * reach) {
+              if (deg[ai] < maxValence && atoms.length < state.maxMolAtoms && Math.random() < 0.12) {
+                const newIdx = atoms.length;
+                atoms.push(mono);
+                bonds.push(makeBond(ai, newIdx, reach, (Math.random() - 0.5) * 1.2));
+                deg[ai]++;
+                deg[newIdx] = 1;
+                if (mono.type === "Fe" && !firstFe) firstFe = mono;
+                monoAlive[mi] = 0;
+                monoRemoved = true;
+                mol.isSymmetric = false;
+                captured = true;
+                break;
+              }
+              if (state.molecules.length < 45) {
+                const mutationChance = state.temperature * 0.08;
+                if (mono.type === atom.type || Math.random() < mutationChance) {
+                  atom.slotAtom = mono;
+                  monoAlive[mi] = 0;
+                  monoRemoved = true;
+                  filledSlots++;
+                  captured = true;
+                  break;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // 4-6. 全スロット充足時のねじれ剥離（活性化エネルギー障壁あり）
+    if (filledSlots === atoms.length) {
+     const HOT_ZONE_RADIUS_3D = 210;
+      const HOT_ZONE_MIN_POWER = 0.25;
+      const DAUGHTER_Z_OFFSET = 14;
+      const DAUGHTER_Z_IMPULSE = 1.4;
+
+      let cx = 0, cy = 0, cz = 0, hasExcitedFe = false;
+      for (let i = 0; i < atoms.length; i++) {
+        cx += atoms[i].x;
+        cy += atoms[i].y;
+        cz += (atoms[i].z || 0);
+        if (atoms[i].type === "Fe" && atoms[i].valenceState === 3) hasExcitedFe = true;
+      }
+      cx /= atoms.length;
+      cy /= atoms.length;
+      cz /= atoms.length;
+      let minGeyserDist = Infinity;
+      let maxNearPower = 0;
+      for (let gi = 0; gi < gLen; gi++) {
+        const d = Math.hypot(cx - geysers[gi].x, cy - geysers[gi].y, cz - (geysers[gi].z || 0));
+        if (d < minGeyserDist) minGeyserDist = d;
+        if (d < HOT_ZONE_RADIUS_3D && geysers[gi].power > maxNearPower) maxNearPower = geysers[gi].power;
+      }
+      const inHotZone = minGeyserDist < HOT_ZONE_RADIUS_3D && maxNearPower > HOT_ZONE_MIN_POWER;
+      let torsionTotal = 0;
+      for (let bi = 0; bi < bonds.length; bi++) torsionTotal += bonds[bi].torsion;
+      const totalTorsion = Math.abs(torsionTotal);
+
+      if (inHotZone || hasExcitedFe) {
+        const torsionEnergy = totalTorsion * 0.02;
+        const energyBoost = (hasExcitedFe ? 0.04 : 0) + (inHotZone ? 0.025 : 0);
+        mol.strain += energyBoost + torsionEnergy;
+      } else {
+        mol.strain = Math.max(0, mol.strain - 0.005);
+      }
+      if (mol.strain >= 1.0) {
+        const zDir = Math.random() < 0.5 ? 1 : -1;
+        const daughterAtoms = atoms.map(a => {
+          const da = a.slotAtom;
+          a.slotAtom = null;
+          da.x += 18;
+          da.y -= 18;
+          da.z = (a.z || 0) + DAUGHTER_Z_OFFSET * zDir;
+          da.vx = (Math.random() - 0.5) * 2.5 + 1.2;
+          da.vy = (Math.random() - 0.5) * 2.5 - 1.2;
+          da.vz = (Math.random() - 0.5) * 1.6 + DAUGHTER_Z_IMPULSE * zDir;
+          return da;
+        });
+
+
+        const daughterBonds = bonds.map(b => {
+          const mutTorsion = b.torsion + (Math.random() - 0.5) * state.temperature * 0.25;
+          return makeBond(b.a, b.b, b.restLen, Math.max(-1.0, Math.min(1.0, mutTorsion)));
+        });
+        state.molecules.push({
+          id: state.nextMolId++,
+          atoms: daughterAtoms,
+          bonds: daughterBonds,
+          isSymmetric: mol.isSymmetric && totalTorsion < 0.1,
+          avgSpeed: 0,
+          strain: 0
+        });
+        mol.strain = 0;
+        state.replications++;
+        state.pulses.push({ x: atoms[0].x, y: atoms[0].y, r: 8, alpha: 0.95 });
+      }
+    }
+
+    mol.avgSpeed = Math.hypot(molVx / atoms.length, molVy / atoms.length);
+    if (mol.isSymmetric) {
+      symSpeedSum += mol.avgSpeed;
+      symCount++;
+    } else {
+      asymSpeedSum += mol.avgSpeed;
+      asymCount++;
+    }
+
+    // 4-7. 熱・歪み・化学的結合強度・物理張力による1本ずつの主鎖破断
+    let molBroken = false;
+    for (let bi = bonds.length - 1; bi >= 0; bi--) {
+      const b = bonds[bi];
+      const a1 = atoms[b.a];
+      const a2 = atoms[b.b];
+    const z1 = a1.z || 0;
+      const z2 = a2.z || 0;
+      const midX = (a1.x + a2.x) * 0.5;
+      const midY = (a1.y + a2.y) * 0.5;
+      const midZ = (z1 + z2) * 0.5;
+      let localHeat = 0;
+      for (let gi = 0; gi < gLen; gi++) {
+        const g = geysers[gi];
+        localHeat += (g.power * 16) / (Math.hypot(midX - g.x, midY - g.y, midZ - (g.z || 0)) + 95);
+      }
+      const strength = Math.max(0.1, getBondStrength(a1.type, a2.type) * state.bondStrengthScale);
+      const dist = Math.hypot(a2.x - a1.x, a2.y - a1.y, z2 - z1);
+      const stretchRatio = dist / Math.max(1, b.restLen);
+      const overStretch = Math.max(0, stretchRatio - state.stretchBreakRatio);
+      const thermalProb = (state.temperature * 0.00018 + Math.abs(b.torsion) * 0.00012 + localHeat * 0.00025) / strength;
+      const tensionProb = overStretch > 0 ? (overStretch * 0.25) / strength : 0;
+      if (stretchRatio > state.stretchBreakRatio * 1.4 || Math.random() < thermalProb + tensionProb) {
+        bonds.splice(bi, 1);
+        molBroken = true;
+        break;
+      }
+    }
+
+    // 4-7b. 分子内結合（同一分子内の空き結合手同士が近づいたときに自然閉環）
+    if (!molBroken && atoms.length >= 3 && state.rebindRate > 0) {
+      let closed = false;
+      for (let i = 0; i < atoms.length && !closed; i++) {
+        const a1 = atoms[i];
+        if (deg[i] >= ELEMENTS[a1.type].valence) continue;
+        for (let j = i + 1; j < atoms.length; j++) {
+          const a2 = atoms[j];
+          if (deg[j] >= ELEMENTS[a2.type].valence) continue;
+        const dx = a2.x - a1.x;
+          const dy = a2.y - a1.y;
+          const dz = (a2.z || 0) - (a1.z || 0);
+          const touchDist = (a1.r + a2.r) * 1.45;
+          if (dx * dx + dy * dy + dz * dz < touchDist * touchDist) {
+            let already = false;
+            for (let bi = 0; bi < bonds.length; bi++) {
+              const b = bonds[bi];
+              if ((b.a === i && b.b === j) || (b.a === j && b.b === i)) { already = true; break; }
+            }
+            if (!already && Math.random() < state.rebindRate * 0.25) {
+              const restLen = Math.max(16, (a1.r + a2.r) * 1.25);
+              bonds.push(makeBond(i, j, restLen, (Math.random() - 0.5) * 0.4));
+              closed = true;
+              break;
+            }
+          }
+        }
+      }
+    }
+
+    if (molBroken) {
+      splitMoleculeIfDisconnected(mIdx);
+    }
+  }
+
+  // 消費された光子・モノマーを一括コンパクション
+  if (photonRemoved) {
+    let w = 0;
+    for (let i = 0; i < photonAlive.length; i++) {
+      if (photonAlive[i]) photons[w++] = photons[i];
+    }
+    photons.length = w;
+  }
+  if (monoRemoved) {
+    let w = 0;
+    // ループ中に解離で末尾追加されたモノマーも保持する
+    const trackedLen = monoAlive.length;
+    for (let i = 0; i < trackedLen; i++) {
+      if (monoAlive[i]) monomers[w++] = monomers[i];
+    }
+    for (let i = trackedLen; i < monomers.length; i++) {
+      monomers[w++] = monomers[i];
+    }
+    monomers.length = w;
+  }
+
+  // 4-8. 空き価数を持つ原子同士の接近による結合・再結合、クーロン力、結合線バリア
+  if (state.rebindRate > 0) {
+    // 4-8a. フリーモノマー同士の結合（空間グリッドで近傍のみ検索）
+    if (monomers.length >= 2) {
+      ensureGridCapacity(worldW, worldH, monomers.length, 0, 0, 0);
+      _grid.monoHead.fill(-1, 0, cellCount);
+      const mUsed = new Uint8Array(monomers.length);
+      for (let i = 0; i < monomers.length; i++) {
+        const c = getGridCellIndex(monomers[i].x, monomers[i].y);
+        _grid.monoNext[i] = _grid.monoHead[c];
+        _grid.monoHead[c] = i;
+      }
+      let anyPairMerged = false;
+
+      for (let i = 0; i < monomers.length; i++) {
+        if (mUsed[i]) continue;
+        const m1 = monomers[i];
+        const cx = Math.max(0, Math.min(cols - 1, (m1.x / GRID_CELL_SIZE) | 0));
+        const cy = Math.max(0, Math.min(rows - 1, (m1.y / GRID_CELL_SIZE) | 0));
+        const minX = cx > 0 ? cx - 1 : 0, maxX = cx < cols - 1 ? cx + 1 : cols - 1;
+        const minY = cy > 0 ? cy - 1 : 0, maxY = cy < rows - 1 ? cy + 1 : rows - 1;
+
+        let paired = false;
+        for (let gy = minY; gy <= maxY && !paired; gy++) {
+          const rowOff = gy * cols;
+          for (let gx = minX; gx <= maxX && !paired; gx++) {
+            for (let j = _grid.monoHead[rowOff + gx]; j !== -1; j = _grid.monoNext[j]) {
+              if (j <= i || mUsed[j]) continue;
+            const m2 = monomers[j];
+              const dx = m1.x - m2.x;
+              const dy = m1.y - m2.y;
+              const dz = (m1.z || 0) - (m2.z || 0);
+              const reach = m1.r + m2.r + 12;
+              if (dx * dx + dy * dy + dz * dz < reach * reach) {
+               const VENT_PROXIMITY_RADIUS_3D = 250;
+                const ventProxSq = VENT_PROXIMITY_RADIUS_3D * VENT_PROXIMITY_RADIUS_3D;
+                const midX = (m1.x + m2.x) * 0.5;
+                const midY = (m1.y + m2.y) * 0.5;
+                const midZ = ((m1.z || 0) + (m2.z || 0)) * 0.5;
+                let nearVent = false;
+                for (let gi = 0; gi < gLen; gi++) {
+                  const vx = midX - geysers[gi].x;
+                  const vy = midY - geysers[gi].y;
+                  const vz = midZ - (geysers[gi].z || 0);
+                  if (vx * vx + vy * vy + vz * vz < ventProxSq) { nearVent = true; break; }
+                }
+                const energyFactor = (nearVent ? 1.35 : 0.75) * (0.5 + state.temperature);
+                if (Math.random() < state.rebindRate * 0.08 * energyFactor) {
+                  state.molecules.push({
+                    id: state.nextMolId++,
+                    atoms: [m1, m2],
+                    bonds: [makeBond(0, 1, m1.r + m2.r + 10, (Math.random() - 0.5) * 1.0)],
+                    isSymmetric: false,
+                    avgSpeed: 0,
+                    strain: 0
+                  });
+                  mUsed[i] = 1;
+                  mUsed[j] = 1;
+                  anyPairMerged = true;
+                  paired = true;
+                  break;
+                }
+              }
+            }
+          }
+        }
+      }
+      if (anyPairMerged) {
+        let w = 0;
+        for (let i = 0; i < monomers.length; i++) {
+          if (!mUsed[i]) monomers[w++] = monomers[i];
+        }
+        monomers.length = w;
+      }
+    }
+
+    // 全粒子（分子内原子＋フリーモノマー）の統一空間グリッドを構築（4-8a2と4-8a3で共用）
+    let totalMolAtoms = 0;
+    for (let mi = 0; mi < state.molecules.length; mi++) {
+      totalMolAtoms += state.molecules[mi].atoms.length;
+    }
+    const totalParts = totalMolAtoms + monomers.length;
+    ensureGridCapacity(worldW, worldH, 0, 0, totalParts, totalMolAtoms);
+
+    _grid.partHead.fill(-1, 0, cellCount);
+    const partList = _grid.partList;
+    partList.length = totalParts;
+    let pCount = 0;
+
+    for (let mi = 0; mi < state.molecules.length; mi++) {
+      const atoms = state.molecules[mi].atoms;
+      for (let ai = 0; ai < atoms.length; ai++) {
+        const a = atoms[ai];
+        partList[pCount] = a;
+        _grid.partMolIdx[pCount] = mi;
+        const c = getGridCellIndex(a.x, a.y);
+        _grid.partNext[pCount] = _grid.partHead[c];
+        _grid.partHead[c] = pCount;
+        pCount++;
+      }
+    }
+    for (let i = 0; i < monomers.length; i++) {
+      const m = monomers[i];
+      partList[pCount] = m;
+      _grid.partMolIdx[pCount] = -1;
+      const c = getGridCellIndex(m.x, m.y);
+      _grid.partNext[pCount] = _grid.partHead[c];
+      _grid.partHead[c] = pCount;
+      pCount++;
+    }
+
+    // 4-8a2. 短距離クーロン力（空間グリッドにより半径65px近傍の9セルのみ計算）
+    if (state.coulombEnabled) {
+      const cutoff = 65;
+      const cutoffSq = cutoff * cutoff;
+      const kCoulomb = 18.0;
+
+      for (let i = 0; i < pCount; i++) {
+        const p1 = partList[i];
+        const q1 = getElementCharge(p1.type);
+        if (q1 === 0) continue;
+
+        const cx = Math.max(0, Math.min(cols - 1, (p1.x / GRID_CELL_SIZE) | 0));
+        const cy = Math.max(0, Math.min(rows - 1, (p1.y / GRID_CELL_SIZE) | 0));
+        const minX = cx > 0 ? cx - 1 : 0, maxX = cx < cols - 1 ? cx + 1 : cols - 1;
+        const minY = cy > 0 ? cy - 1 : 0, maxY = cy < rows - 1 ? cy + 1 : rows - 1;
+
+        for (let gy = minY; gy <= maxY; gy++) {
+          const rowOff = gy * cols;
+          for (let gx = minX; gx <= maxX; gx++) {
+            for (let j = _grid.partHead[rowOff + gx]; j !== -1; j = _grid.partNext[j]) {
+              if (j <= i) continue;
+              const p2 = partList[j];
+              const q2 = getElementCharge(p2.type);
+              if (q2 === 0) continue;
+
+            const dx = p2.x - p1.x;
+              const dy = p2.y - p1.y;
+              const dz = (p2.z || 0) - (p1.z || 0);
+              const dSq = dx * dx + dy * dy + dz * dz;
+              if (dSq >= cutoffSq || dSq < 1) continue;
+
+              const dist = Math.sqrt(dSq);
+              const minDist = (p1.r + p2.r) * 1.1;
+              const effDist = dist > minDist ? dist : minDist;
+              const fade = 1 - dist / cutoff;
+              const force = (kCoulomb * q1 * q2 * fade) / (effDist * effDist);
+              const fx = (dx / dist) * force;
+              const fy = (dy / dist) * force;
+              const fz = (dz / dist) * force;
+
+              p1.vx -= fx;
+              p1.vy -= fy;
+              if (p1.vz !== undefined) p1.vz -= fz;
+              p2.vx += fx;
+              p2.vy += fy;
+              if (p2.vz !== undefined) p2.vz += fz;
+            }
+          }
+        }
+      }
+    }
+
+    // 4-8a3. 結合線バリア（結合線のAABBが重なるグリッドセル内の粒子のみ判定）
+    const padBarrier = 22; // 最大原子半径 + 3.5 の安全マージン
+    for (let mi = 0; mi < state.molecules.length; mi++) {
+      const mol = state.molecules[mi];
+      const bonds = mol.bonds;
+      if (bonds.length === 0) continue;
+      const atoms = mol.atoms;
+
+      for (let bi = 0; bi < bonds.length; bi++) {
+       const b = bonds[bi];
+        const a1 = atoms[b.a];
+        const a2 = atoms[b.b];
+        const z1 = a1.z || 0;
+        const z2 = a2.z || 0;
+        const dx = a2.x - a1.x;
+        const dy = a2.y - a1.y;
+        const dz = z2 - z1;
+        const lenSq = dx * dx + dy * dy + dz * dz;
+        if (lenSq < 1) continue;
+
+        const minBX = (a1.x < a2.x ? a1.x : a2.x) - padBarrier;
+        const maxBX = (a1.x > a2.x ? a1.x : a2.x) + padBarrier;
+        const minBY = (a1.y < a2.y ? a1.y : a2.y) - padBarrier;
+        const maxBY = (a1.y > a2.y ? a1.y : a2.y) + padBarrier;
+
+        const gx0 = Math.max(0, Math.min(cols - 1, (minBX / GRID_CELL_SIZE) | 0));
+        const gx1 = Math.max(0, Math.min(cols - 1, (maxBX / GRID_CELL_SIZE) | 0));
+        const gy0 = Math.max(0, Math.min(rows - 1, (minBY / GRID_CELL_SIZE) | 0));
+        const gy1 = Math.max(0, Math.min(rows - 1, (maxBY / GRID_CELL_SIZE) | 0));
+
+        for (let gy = gy0; gy <= gy1; gy++) {
+          const rowOff = gy * cols;
+          for (let gx = gx0; gx <= gx1; gx++) {
+            for (let pi = _grid.partHead[rowOff + gx]; pi !== -1; pi = _grid.partNext[pi]) {
+              if (_grid.partMolIdx[pi] === mi) continue; // 同一分子は除外
+              const p = partList[pi];
+
+            const pz = p.z || 0;
+              const t = ((p.x - a1.x) * dx + (p.y - a1.y) * dy + (pz - z1) * dz) / lenSq;
+              if (t <= 0.08 || t >= 0.92) continue;
+
+              const nx = p.x - (a1.x + dx * t);
+              const ny = p.y - (a1.y + dy * t);
+              const nz = pz - (z1 + dz * t);
+              const distSq = nx * nx + ny * ny + nz * nz;
+              const barrierDist = p.r + 3.5;
+
+              if (distSq < barrierDist * barrierDist && distSq > 0.0001) {
+                const dist = Math.sqrt(distSq);
+                const push = (barrierDist - dist) * 0.28;
+                const ux = nx / dist;
+                const uy = ny / dist;
+                const uz = nz / dist;
+
+                p.vx += ux * push;
+                p.vy += uy * push;
+                if (p.vz !== undefined) p.vz += uz * push;
+
+                const r1 = (1 - t) * 0.5;
+                const r2 = t * 0.5;
+                a1.vx -= ux * push * r1;
+                a1.vy -= uy * push * r1;
+                a1.vz -= uz * push * r1;
+                a2.vx -= ux * push * r2;
+                a2.vy -= uy * push * r2;
+                a2.vz -= uz * push * r2;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // 4-8b. 異なる分子の空き結合手同士の再結合（空き結合手原子だけを空間グリッド登録）
+    _grid.openHead.fill(-1, 0, cellCount);
+    let oCount = 0;
+    for (let mi = 0; mi < state.molecules.length; mi++) {
+      const mol = state.molecules[mi];
+      const atoms = mol.atoms;
+      if (atoms.length >= state.maxMolAtoms) continue;
+      const deg = new Uint8Array(atoms.length);
+      for (let bi = 0; bi < mol.bonds.length; bi++) {
+        deg[mol.bonds[bi].a]++;
+        deg[mol.bonds[bi].b]++;
+      }
+    for (let ai = 0; ai < atoms.length; ai++) {
+        const a = atoms[ai];
+        if (deg[ai] < getEffectiveValence(a)) {
+          _grid.openMolIdx[oCount] = mi;
+          _grid.openAtomIdx[oCount] = ai;
+          const c = getGridCellIndex(a.x, a.y);
+          _grid.openNext[oCount] = _grid.openHead[c];
+          _grid.openHead[c] = oCount;
+          oCount++;
+        }
+      }
+    }
+
+    let merged = false;
+    for (let oi = 0; oi < oCount && !merged; oi++) {
+      const mi = _grid.openMolIdx[oi];
+      const ai = _grid.openAtomIdx[oi];
+      const molA = state.molecules[mi];
+      const a1 = molA.atoms[ai];
+
+      const cx = Math.max(0, Math.min(cols - 1, (a1.x / GRID_CELL_SIZE) | 0));
+      const cy = Math.max(0, Math.min(rows - 1, (a1.y / GRID_CELL_SIZE) | 0));
+      const minX = cx > 0 ? cx - 1 : 0, maxX = cx < cols - 1 ? cx + 1 : cols - 1;
+      const minY = cy > 0 ? cy - 1 : 0, maxY = cy < rows - 1 ? cy + 1 : rows - 1;
+
+      for (let gy = minY; gy <= maxY && !merged; gy++) {
+        const rowOff = gy * cols;
+        for (let gx = minX; gx <= maxX && !merged; gx++) {
+          for (let oj = _grid.openHead[rowOff + gx]; oj !== -1; oj = _grid.openNext[oj]) {
+            const mj = _grid.openMolIdx[oj];
+            if (mj <= mi) continue;
+            const molB = state.molecules[mj];
+            if (molA.atoms.length + molB.atoms.length > state.maxMolAtoms) continue;
+
+          const bi = _grid.openAtomIdx[oj];
+            const a2 = molB.atoms[bi];
+            const dx = a1.x - a2.x;
+            const dy = a1.y - a2.y;
+            const dz = (a1.z || 0) - (a2.z || 0);
+            const reach = a1.r + a2.r + 12;
+
+            if (dx * dx + dy * dy + dz * dz < reach * reach) {
+              const excitedBoost = ((a1.type === "Fe" && a1.valenceState === 3) || (a2.type === "Fe" && a2.valenceState === 3)) ? 1.5 : 1.0;
+              if (Math.random() < state.rebindRate * 0.12 * excitedBoost) {
+                const offset = molA.atoms.length;
+                for (let k = 0; k < molB.atoms.length; k++) molA.atoms.push(molB.atoms[k]);
+                for (let k = 0; k < molB.bonds.length; k++) {
+                  const bondB = molB.bonds[k];
+                  molA.bonds.push(makeBond(bondB.a + offset, bondB.b + offset, bondB.restLen, bondB.torsion));
+                }
+                molA.bonds.push(makeBond(ai, bi + offset, a1.r + a2.r + 10, (Math.random() - 0.5) * 1.1));
+                molA.isSymmetric = false;
+                state.molecules.splice(mj, 1);
+                merged = true;
+                break;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // シミュレーション内時間（60ticks = 1秒換算）でのサンプリングとDOMテレメトリ更新（間引き高速化）
+  state.simTicks++;
+  const dtTicks = state.simTicks - state.lastSampleTick;
+  const needSample = dtTicks >= 60;
+  const needDomUpdate = needSample || (state.simTicks % 6 === 0);
+
+  if (needDomUpdate) {
+    let trappedCount = 0;
+    let noFeCount = 0;
+    let torsionSum = 0;
+    let bondTotal = 0;
+    let atomTotal = 0;
+    const lineageSet = new Set();
+
+    for (let mi = 0; mi < state.molecules.length; mi++) {
+      const mol = state.molecules[mi];
+      let hasFe = false;
+      atomTotal += mol.atoms.length;
+      for (let ai = 0; ai < mol.atoms.length; ai++) {
+        const a = mol.atoms[ai];
+        if (a.type === "Fe") hasFe = true;
+        if (a.slotAtom) trappedCount++;
+      }
+      if (!hasFe) noFeCount++;
+      for (let bi = 0; bi < mol.bonds.length; bi++) {
+        torsionSum += Math.abs(mol.bonds[bi].torsion);
+        bondTotal++;
+      }
+      const sig = mol.atoms.map(a => a.type).sort().join("");
+      lineageSet.add(sig);
+    }
+    const avgTorsion = bondTotal > 0 ? torsionSum / bondTotal : 0;
+
+    if (needSample) {
+      state.kicksPerSec = state.kickCountWindow / (dtTicks / 60);
+      state.kickCountWindow = 0;
+      state.lastSampleTick = state.simTicks;
+
+      state.history.push({
+        mols: state.molecules.length,
+        free: monomers.length,
+        trapped: trappedCount,
+        noFe: noFeCount,
+        kicks: state.kicksPerSec,
+        torsion: avgTorsion,
+        lineages: lineageSet.size
+      });
+      if (state.history.length > 180) state.history.shift();
+      renderScopes();
+    }
+
+    const secTotal = Math.floor(state.simTicks / 60);
+    const hh = String(Math.floor(secTotal / 3600)).padStart(2, "0");
+    const mm = String(Math.floor((secTotal % 3600) / 60)).padStart(2, "0");
+    const ss = String(secTotal % 60).padStart(2, "0");
+
+    document.getElementById("stat-elapsed").textContent = `${hh}:${mm}:${ss}`;
+    document.getElementById("stat-mols").textContent = state.molecules.length;
+    document.getElementById("stat-atoms").textContent = atomTotal;
+    document.getElementById("stat-excited").textContent = excitedTotal;
+    document.getElementById("stat-kicks").textContent = state.kicksPerSec.toFixed(1);
+    document.getElementById("stat-monomers").textContent = monomers.length;
+    document.getElementById("stat-trapped").textContent = trappedCount;
+    document.getElementById("stat-nofe").textContent = noFeCount;
+    document.getElementById("stat-lineages").textContent = lineageSet.size;
+    document.getElementById("stat-torsion").textContent = avgTorsion.toFixed(2);
+    document.getElementById("stat-replications").textContent = state.replications;
+    document.getElementById("stat-v-sym").textContent = symCount ? (symSpeedSum / symCount).toFixed(2) : "0.00";
+    document.getElementById("stat-v-asym").textContent = asymCount ? (asymSpeedSum / asymCount).toFixed(2) : "0.00";
+
+    let elemEl = document.getElementById("stat-elem-breakdown");
+    if (!elemEl) {
+      const anchor = document.getElementById("stat-v-asym");
+      if (anchor && anchor.parentElement) {
+        elemEl = document.createElement("div");
+        elemEl.id = "stat-elem-breakdown";
+        elemEl.style.cssText = "margin-top:4px;font-size:11px;color:#94a3b8;word-break:break-all;";
+        anchor.parentElement.parentElement.appendChild(elemEl);
+      }
+    }
+   if (elemEl && needSample) {
+      elemEl.textContent = "ELEM: " + getElementBreakdown();
+    }
+  }
+}
+
+function renderScopes() {
+  const hist = state.history;
+  if (hist.length < 2) return;
+
+  const drawScope = (canvasId, seriesList) => {
+    const c = document.getElementById(canvasId);
+    if (!c) return;
+    const g = c.getContext("2d");
+    const w = c.width, h = c.height;
+    g.clearRect(0, 0, w, h);
+
+    // 補助グリッド線
+    g.strokeStyle = "rgba(30, 41, 59, 0.8)";
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(0, h * 0.5);
+    g.lineTo(w, h * 0.5);
+    g.stroke();
+
+    for (const s of seriesList) {
+      g.strokeStyle = s.color;
+      g.lineWidth = 1.5;
+      g.beginPath();
+      for (let i = 0; i < hist.length; i++) {
+        const x = (i / (hist.length - 1)) * w;
+        const val = Math.min(1, Math.max(0, hist[i][s.key] / s.max));
+        const y = h - 4 - val * (h - 8);
+        if (i === 0) g.moveTo(x, y);
+        else g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+  };
+
+  const maxRes = Math.max(20, ...hist.map(d => Math.max(d.mols, d.free, d.trapped)));
+  drawScope("scope-res", [
+    { key: "mols",    color: "#38bdf8", max: maxRes },
+    { key: "free",    color: "#34d399", max: maxRes },
+    { key: "trapped", color: "#facc15", max: maxRes },
+    { key: "noFe",    color: "#f87171", max: maxRes }
+  ]);
+
+  const maxKicks = Math.max(5, ...hist.map(d => d.kicks));
+  const maxLin = Math.max(5, ...hist.map(d => d.lineages));
+  drawScope("scope-evo", [
+    { key: "kicks",    color: "#fb923c", max: maxKicks },
+    { key: "torsion",  color: "#60a5fa", max: 1.0 },
+    { key: "lineages", color: "#c084fc", max: maxLin }
+  ]);
+}
+
+
+// 熱源による緩やかな3D熱対流ベクトル（非圧縮性・X/Zダブルロール立体循環流）
+function getConvectionFlow(x, y, z = 0) {
+  const DEFAULT_WORLD_DEPTH = 260;
+  const MIN_HALF_DEPTH = 5;
+  const CONVECTION_BASE_COEFF = 0.012;
+  const AXIS_WEIGHT_BASE = 0.65;
+  const AXIS_WEIGHT_MOD = 0.35;
+  const Z_FLOW_RATIO = 0.85;
+
+  if (state.ventPower <= 0) return { fx: 0, fy: 0, fz: 0 };
+  const halfDepth = Math.max(MIN_HALF_DEPTH, (state.worldDepth ?? DEFAULT_WORLD_DEPTH) * 0.5);
+  const nx = Math.max(0, Math.min(1, x / state.width));
+  const ny = Math.max(0, Math.min(1, y / state.height));
+  const nz = Math.max(0, Math.min(1, (z + halfDepth) / (2 * halfDepth)));
+  const strength = state.ventPower * CONVECTION_BASE_COEFF;
+
+  // 中央上昇・上壁4方向拡散・側壁/前後壁下降・底面中央帰還
+  const sinX = Math.sin(Math.PI * nx);
+  const sinZ = Math.sin(Math.PI * nz);
+  const cosY = Math.cos(Math.PI * ny);
+  const sinY = Math.sin(Math.PI * ny);
+
+  const fx = -Math.sin(2 * Math.PI * nx) * cosY * (AXIS_WEIGHT_BASE + AXIS_WEIGHT_MOD * sinZ) * strength;
+  const fz = -Math.sin(2 * Math.PI * nz) * cosY * (AXIS_WEIGHT_BASE + AXIS_WEIGHT_MOD * sinX) * strength * Z_FLOW_RATIO;
+  const fy = (Math.cos(2 * Math.PI * nx) + Math.cos(2 * Math.PI * nz)) * sinY * strength;
+  return { fx, fy, fz };
+}
+
+// 結合破断時に分子の連結成分を判定し、分裂または単体原子へ還元する
+function splitMoleculeIfDisconnected(mIdx) {  const mol = state.molecules[mIdx];
+  const n = mol.atoms.length;
+  const adj = Array.from({ length: n }, () => []);
+  for (const b of mol.bonds) {
+    adj[b.a].push(b.b);
+    adj[b.b].push(b.a);
+  }
+
+  const visited = new Array(n).fill(false);
+  const components = [];
+  for (let i = 0; i < n; i++) {
+    if (visited[i]) continue;
+    const comp = [];
+    const queue = [i];
+    visited[i] = true;
+    while (queue.length > 0) {
+      const curr = queue.shift();
+      comp.push(curr);
+      for (const nxt of adj[curr]) {
+        if (!visited[nxt]) {
+          visited[nxt] = true;
+          queue.push(nxt);
+        }
+      }
+    }
+    components.push(comp);
+  }
+
+  // 環状構造が開いただけなど、まだ1つの分子として繋がっていれば何もしない
+  if (components.length <= 1) return;
+
+  state.molecules.splice(mIdx, 1);
+  for (const comp of components) {
+    if (comp.length === 1) {
+      const atom = mol.atoms[comp[0]];
+      if (atom.slotAtom) {
+        state.monomers.push(atom.slotAtom);
+        atom.slotAtom = null;
+      }
+      state.monomers.push(atom);
+    } else {
+      const indexMap = new Map();
+      const newAtoms = comp.map((oldIdx, newIdx) => {
+        indexMap.set(oldIdx, newIdx);
+        return mol.atoms[oldIdx];
+      });
+      const newBonds = [];
+      for (const b of mol.bonds) {
+        if (indexMap.has(b.a) && indexMap.has(b.b)) {
+          newBonds.push(makeBond(indexMap.get(b.a), indexMap.get(b.b), b.restLen, b.torsion));
+        }
+      }
+      state.molecules.push({
+        id: state.nextMolId++,
+        atoms: newAtoms,
+        bonds: newBonds,
+        isSymmetric: false,
+        avgSpeed: 0,
+        strain: 0
+      });
+    }
+  }
+}
+
+// Fe(3) -> Fe(2) 緩和時の反動キック計算（対称なら相殺、非対称・ねじれなら推進）
+function releaseKineticKick(mol, feAtom) {  state.kickCountWindow++;
+  const feIdx = mol.atoms.indexOf(feAtom);  let netKickX = 0;
+  let netKickY = 0;
+
+  for (const b of mol.bonds) {
+    if (b.a !== feIdx && b.b !== feIdx) continue;
+    const other = mol.atoms[b.a === feIdx ? b.b : b.a];
+    const dx = other.x - feAtom.x;
+    const dy = other.y - feAtom.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const ux = dx / dist;
+    const uy = dy / dist;
+
+    // 結合軸方向の反動 + 擬似3Dねじれ角(torsion)による横方向スラスト成分
+    const kickMag = 1.35;
+    netKickX -= ux * kickMag + (-uy) * b.torsion * 0.9;
+    netKickY -= uy * kickMag + (ux) * b.torsion * 0.9;
+
+    // 隣接原子にも局所振動を与える
+    other.vx += ux * 0.6;
+    other.vy += uy * 0.6;
+  }
+
+  // 正味の反動を分子全体へ配分（対称分子では netKick がほぼ 0 になる）
+  for (const a of mol.atoms) {
+    a.vx += netKickX / (mol.atoms.length * 0.55);
+    a.vy += netKickY / (mol.atoms.length * 0.55);
+  }
+}
+
+// 5. 描画ループ（5000オブジェクト対応：カリング＋4色結合バッチ＋オフスクリーンスプライト版）
+const TWO_PI = Math.PI * 2;
+const SPRITE_SCALE = 4; // 拡大時も輪郭と文字がボケない4倍解像度キャッシュ
+const _atomSpriteCache = Object.create(null);
+
+function getAtomSprite(type, radius, withLabel, isExcited) {
+  const rKey = Math.round(radius * 10);
+  const key = type + "_" + rKey + "_" + (withLabel ? 1 : 0) + "_" + (isExcited ? 1 : 0);
+  let sp = _atomSpriteCache[key];
+  if (sp) return sp;
+
+  const pad = isExcited ? 7 : 1;
+  const half = radius + pad;
+  const pxSize = Math.max(4, Math.ceil(half * 2 * SPRITE_SCALE));
+  const off = document.createElement("canvas");
+  off.width = pxSize;
+  off.height = pxSize;
+  const octx = off.getContext("2d");
+  const center = pxSize * 0.5;
+  octx.scale(SPRITE_SCALE, SPRITE_SCALE);
+  const cWorld = (center / SPRITE_SCALE);
+
+  if (isExcited) {
+    octx.fillStyle = "rgba(245, 158, 11, 0.35)";
+    octx.beginPath();
+    octx.arc(cWorld, cWorld, radius + 6, 0, TWO_PI);
+    octx.fill();
+  }
+
+const spec = ELEMENTS[type];
+  const baseCol = isExcited ? "#f59e0b" : spec.color;
+  octx.fillStyle = baseCol;
+  octx.beginPath();
+  octx.arc(cWorld, cWorld, radius, 0, TWO_PI);
+  octx.fill();
+
+  // 立体球棒モデル用の3Dスペキュラ（左上ハイライトと右下リム陰影）
+  const sphereGrad = octx.createRadialGradient(
+    cWorld - radius * 0.32, cWorld - radius * 0.32, radius * 0.08,
+    cWorld, cWorld, radius
+  );
+  sphereGrad.addColorStop(0, "rgba(255, 255, 255, 0.45)");
+  sphereGrad.addColorStop(0.55, "rgba(255, 255, 255, 0.0)");
+  sphereGrad.addColorStop(1, "rgba(2, 6, 23, 0.42)");
+  octx.fillStyle = sphereGrad;
+  octx.beginPath();
+  octx.arc(cWorld, cWorld, radius, 0, TWO_PI);
+  octx.fill();
+
+  if (withLabel) {
+    octx.fillStyle = "#070b14";
+    octx.font = "bold 9px monospace";
+    octx.textAlign = "center";
+    octx.textBaseline = "middle";
+    octx.fillText(type, cWorld, cWorld + 0.5);
+  }
+
+  sp = { canvas: off, half: cWorld };
+  _atomSpriteCache[key] = sp;
+  return sp;
+}
+
+function render() {  const cw = canvas.width;
+  const ch = canvas.height;
+  ctx.clearRect(0, 0, cw, ch);
+
+  const zoom = state.camZoom;
+  const invZoom = 1 / zoom;
+  const halfW = state.width * 0.5;
+  const halfH = state.height * 0.5;
+
+  // ワールド座標系でのカメラ可視範囲（カリング境界）を算出
+  const margin = 80 * invZoom;
+  const viewMinX = (-cw * 0.5 - state.camPanX) * invZoom + halfW - margin;
+  const viewMaxX = (cw * 0.5 - state.camPanX) * invZoom + halfW + margin;
+  const viewMinY = (-ch * 0.5 - state.camPanY) * invZoom + halfH - margin;
+  const viewMaxY = (ch * 0.5 - state.camPanY) * invZoom + halfH + margin;
+
+  ctx.save();
+  ctx.translate(cw * 0.5 + state.camPanX, ch * 0.5 + state.camPanY);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-halfW, -halfH);
+
+ // ワールド奥行き・透視投影共通基準（間欠泉・光子・モノマー・分子・3D枠線で統一）
+  const DEFAULT_RENDER_DEPTH = 260;
+  const MIN_RENDER_DEPTH = 10;
+  const FRONT_CAM_CLEARANCE = 290;
+  const MIN_CAM_DEPTH = 80;
+  const DEPTH_TICK_STEP = 100;
+  const WIRE_OUTER_STROKE = "rgba(56, 189, 248, 0.28)";
+  const WIRE_INNER_STROKE = "rgba(56, 189, 248, 0.16)";
+  const WIRE_TICK_STROKE = "rgba(148, 163, 184, 0.22)";
+  const GEYSER_BASE_RADIUS = 105;
+  const GEYSER_POWER_RADIUS = 105;
+  const GEYSER_INNER_RADIUS = 6;
+  const PHOTON_THERMAL_SIZE = 4.0;
+  const PHOTON_EXCITE_SIZE = 4.8;
+  const THERMAL_LAYER_ALPHAS = ["rgba(251, 191, 36, 0.36)", "rgba(251, 191, 36, 0.68)", "rgba(251, 191, 36, 0.94)"];
+  const EXCITE_LAYER_ALPHAS = ["rgba(56, 189, 248, 0.42)", "rgba(96, 165, 250, 0.78)", "rgba(192, 132, 252, 0.98)"];
+
+  const wDepth = Math.max(MIN_RENDER_DEPTH, state.worldDepth || DEFAULT_RENDER_DEPTH);
+  const halfRenderDepth = wDepth * 0.5;
+  const WORLD_CAM_Z = halfRenderDepth + FRONT_CAM_CLEARANCE;
+
+  // 論理水槽の基準外枠（z = 0 基準面）
+  ctx.strokeStyle = WIRE_OUTER_STROKE;
+  ctx.lineWidth = 2 * invZoom;
+  ctx.strokeRect(0, 0, state.width, state.height);
+
+  // 奥行き（Z軸）を視覚化する3Dワイヤーフレーム境界線（HUD表示時）
+  const hudHidden = document.getElementById("hud-telemetry")?.classList.contains("hud-hidden");
+  if (!hudHidden) {
+    const backScale = WORLD_CAM_Z / (WORLD_CAM_Z + halfRenderDepth);
+    const bx0 = halfW - halfW * backScale;
+    const by0 = halfH - halfH * backScale;
+    const bw = state.width * backScale;
+    const bh = state.height * backScale;
+
+    ctx.strokeStyle = WIRE_INNER_STROKE;
+    ctx.lineWidth = 1.2 * invZoom;
+    ctx.strokeRect(bx0, by0, bw, bh);
+
+    // 基準面（z = 0）の四隅から奥壁面（z = -halfRenderDepth）への奥行き稜線
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(bx0, by0);
+    ctx.moveTo(state.width, 0);
+    ctx.lineTo(bx0 + bw, by0);
+    ctx.moveTo(0, state.height);
+    ctx.lineTo(bx0, by0 + bh);
+    ctx.moveTo(state.width, state.height);
+    ctx.lineTo(bx0 + bw, by0 + bh);
+    ctx.stroke();
+
+    // 奥行き方向の目盛りガイド（DEPTH_TICK_STEP 単位）
+    ctx.strokeStyle = WIRE_TICK_STROKE;
+    ctx.lineWidth = 1.0 * invZoom;
+    ctx.beginPath();
+    for (let zStep = DEPTH_TICK_STEP; zStep < halfRenderDepth; zStep += DEPTH_TICK_STEP) {
+      const s = WORLD_CAM_Z / (WORLD_CAM_Z + zStep);
+      const tx0 = halfW - halfW * s;
+      const ty0 = halfH - halfH * s;
+      const tw = state.width * s;
+      const th = state.height * s;
+      ctx.rect(tx0, ty0, tw, th);
+    }
+    ctx.stroke();
+  }
+
+  // 単一熱源から分岐した不規則噴出孔の3D Zソート・開口サイズ＆励起色パース描画
+  const renderGeysers = getGeysers(state.simTicks);
+  if (renderGeysers.length > 1) {
+    renderGeysers.sort((a, b) => (a.z || 0) - (b.z || 0));
+  }
+  for (let i = 0; i < renderGeysers.length; i++) {
+    const g = renderGeysers[i];
+    if (g.power <= 0.01) continue;
+    const gz = g.z || 0;
+    const apertureFactor = 0.72 + 0.35 * (g.aperture ?? 0.9);
+    const exciteRatio = Math.max(0, Math.min(1, g.excitability ?? 0));
+    const gDepth = Math.max(MIN_CAM_DEPTH, WORLD_CAM_Z - gz);
+    const gScale = Math.max(0.58, Math.min(1.52, WORLD_CAM_Z / gDepth));
+    const radius = (GEYSER_BASE_RADIUS * apertureFactor + GEYSER_POWER_RADIUS * Math.min(2.0, g.power)) * gScale;
+    if (g.x + radius < viewMinX || g.x - radius > viewMaxX ||
+        g.y + radius < viewMinY || g.y - radius > viewMaxY) continue;
+
+    const depthAlphaFactor = Math.max(0.45, Math.min(1.15, 0.85 + (gz / wDepth) * 0.55));
+    const innerRadius = Math.max(2, GEYSER_INNER_RADIUS * apertureFactor * gScale);
+    const grad = ctx.createRadialGradient(g.x, g.y, innerRadius, g.x, g.y, radius);
+    const coreAlpha = Math.min(0.75, (0.15 + g.activity * 0.45) * Math.min(1.2, g.power + 0.3) * depthAlphaFactor);
+    const midAlpha = coreAlpha * 0.30;
+
+    // 穏やかな大径開口はアンバー系、高圧・狭小割れ目はシアン〜バイオレット系へ連続シフト
+    const coreR = Math.round(245 - 140 * exciteRatio);
+    const coreG = Math.round(158 + 22 * exciteRatio);
+    const coreB = Math.round(11 + 241 * exciteRatio);
+    grad.addColorStop(0, "rgba(" + coreR + ", " + coreG + ", " + coreB + ", " + coreAlpha.toFixed(3) + ")");
+    grad.addColorStop(0.5, "rgba(56, 189, 248, " + midAlpha.toFixed(3) + ")");
+    grad.addColorStop(1, "rgba(7, 11, 20, 0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(g.x, g.y, radius, 0, TWO_PI);
+    ctx.fill();
+  }
+
+  // エネルギーパケットの2種（熱拡散：橙 / 化学励起：青紫）× 3深度レイヤー遠近バッチ描画
+  if (state.photons.length > 0) {
+    const bandLimit = halfRenderDepth * 0.33;
+    for (let pass = 0; pass < 2; pass++) {
+      const targetExcite = pass === 1;
+      const palette = targetExcite ? EXCITE_LAYER_ALPHAS : THERMAL_LAYER_ALPHAS;
+      const baseSize = targetExcite ? PHOTON_EXCITE_SIZE : PHOTON_THERMAL_SIZE;
+
+      for (let layer = 0; layer < 3; layer++) {
+        ctx.fillStyle = palette[layer];
+        ctx.beginPath();
+        for (let i = 0, len = state.photons.length; i < len; i++) {
+          const p = state.photons[i];
+          const isExcite = p.kind === "excite";
+          if (isExcite !== targetExcite) continue;
+          if (p.x < viewMinX || p.x > viewMaxX || p.y < viewMinY || p.y > viewMaxY) continue;
+          const pz = p.z || 0;
+          const pLayer = pz < -bandLimit ? 0 : (pz > bandLimit ? 2 : 1);
+          if (pLayer !== layer) continue;
+
+          const pDepth = Math.max(MIN_CAM_DEPTH, WORLD_CAM_Z - pz);
+          const pScale = Math.max(0.58, Math.min(1.52, WORLD_CAM_Z / pDepth));
+          const size = baseSize * pScale;
+          const half = size * 0.5;
+          ctx.rect(p.x - half, p.y - half, size, size);
+        }
+        ctx.fill();
+      }
+    }
+  }
+
+  // フリー材料原子のオフスクリーンスプライト描画（ワールド奥行きによる遠近サイズ＆水中フォグ付き）
+  if (state.monomers.length > 0) {
+    for (let i = 0, len = state.monomers.length; i < len; i++) {
+      const m = state.monomers[i];
+      if (m.x < viewMinX || m.x > viewMaxX || m.y < viewMinY || m.y > viewMaxY) continue;
+      const mz = m.z || 0;
+      const mDepth = Math.max(80, WORLD_CAM_Z - mz);
+      const mScale = Math.max(0.62, Math.min(1.38, WORLD_CAM_Z / mDepth));
+      ctx.globalAlpha = Math.max(0.25, Math.min(0.82, 0.58 + (mz / wDepth) * 0.35));
+      const sp = getAtomSprite(m.type, m.r * 0.78, false, false);
+      const half = sp.half * mScale;
+      ctx.drawImage(sp.canvas, m.x - half, m.y - half, half * 2, half * 2);
+    }
+    ctx.globalAlpha = 1.0;
+  }
+
+  // クリックパルス
+  if (state.pulses.length > 0) {
+    ctx.lineWidth = 1.5;
+    for (let i = 0, len = state.pulses.length; i < len; i++) {
+      const pulse = state.pulses[i];
+      if (pulse.x + pulse.r < viewMinX || pulse.x - pulse.r > viewMaxX ||
+          pulse.y + pulse.r < viewMinY || pulse.y - pulse.r > viewMaxY) continue;
+      ctx.strokeStyle = "rgba(56, 189, 248, " + pulse.alpha + ")";
+      ctx.beginPath();
+      ctx.arc(pulse.x, pulse.y, pulse.r, 0, TWO_PI);
+      ctx.stroke();
+    }
+  }
+
+  // 分子の描画（ズーム倍率に応じた3段階LOD＋バッチ化）
+  const lodOverview = zoom < 0.7;
+  const lodMicro = zoom >= 1.5;
+  const drawLabels = zoom >= 0.85;
+
+// バッチおよび3D Zソート用バッファ
+  const visibleAtoms = [];
+  const slotLines = [];
+  const visibleSlotAtoms = [];
+  const childBonds = [];
+  const stretchLabels = [];
+
+  if (lodOverview) {
+    // 俯瞰モード（zoom < 0.7）：5000個全体を最速で俯瞰するため軽量2D一括バッチを維持
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.55)";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (let mi = 0, mLen = state.molecules.length; mi < mLen; mi++) {
+      const mol = state.molecules[mi];
+      const atoms = mol.atoms;
+      const bonds = mol.bonds;
+
+      for (let bi = 0, bLen = bonds.length; bi < bLen; bi++) {
+        const b = bonds[bi];
+        const a1 = atoms[b.a];
+        const a2 = atoms[b.b];
+        if ((a1.x < viewMinX && a2.x < viewMinX) || (a1.x > viewMaxX && a2.x > viewMaxX) ||
+            (a1.y < viewMinY && a2.y < viewMinY) || (a1.y > viewMaxY && a2.y > viewMaxY)) continue;
+        ctx.moveTo(a1.x, a1.y);
+        ctx.lineTo(a2.x, a2.y);
+
+        const s1 = a1.slotAtom;
+        const s2 = a2.slotAtom;
+        if (s1 && s2) childBonds.push(s1.x, s1.y, s2.x, s2.y);
+      }
+
+      for (let ai = 0, aLen = atoms.length; ai < aLen; ai++) {
+        const a = atoms[ai];
+        if (a.x < viewMinX || a.x > viewMaxX || a.y < viewMinY || a.y > viewMaxY) continue;
+        visibleAtoms.push(a);
+        if (a.slotAtom) {
+          const sa = a.slotAtom;
+          slotLines.push(a.x, a.y, sa.x, sa.y);
+          visibleSlotAtoms.push(sa);
+        }
+      }
+    }
+    ctx.stroke();
+
+    for (let i = 0, len = visibleAtoms.length; i < len; i++) {
+      const a = visibleAtoms[i];
+      const isExcited = a.type === "Fe" && a.valenceState === 3;
+      const sp = getAtomSprite(a.type, a.r, false, isExcited);
+      const size = sp.half * 2;
+      ctx.drawImage(sp.canvas, a.x - sp.half, a.y - sp.half, size, size);
+    }
+  } else {
+  // ワールドZ深度＋ローカル3D立体球棒モデル投影＋全体Zソート描画
+    const drawList3D = [];
+    const PERSP_DIST = WORLD_CAM_Z; // 反応槽カメラ基準距離（手前: z>0, 奥: z<0）
+    const denomStretch = Math.max(0.2, state.stretchBreakRatio - 1.05);
+
+    for (let mi = 0, mLen = state.molecules.length; mi < mLen; mi++) {
+      const mol = state.molecules[mi];
+      const atoms = mol.atoms;
+      const aLen = atoms.length;
+      if (aLen === 0) continue;
+
+      // 分子の3D重心(cx, cy, cz)と画面外カリング判定
+      let cx = 0, cy = 0, cz = 0, minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (let ai = 0; ai < aLen; ai++) {
+        const ax = atoms[ai].x;
+        const ay = atoms[ai].y;
+        cx += ax;
+        cy += ay;
+        cz += (atoms[ai].z || 0);
+        if (ax < minX) minX = ax;
+        if (ax > maxX) maxX = ax;
+        if (ay < minY) minY = ay;
+        if (ay > maxY) maxY = ay;
+      }
+      if (maxX + 40 < viewMinX || minX - 40 > viewMaxX || maxY + 40 < viewMinY || minY - 40 > viewMaxY) {
+        continue;
+      }
+      cx /= aLen;
+      cy /= aLen;
+      cz /= aLen;
+
+      const cosY = Math.cos(mol.rotY || 0);
+      const sinY = Math.sin(mol.rotY || 0);
+      const cosX = Math.cos(mol.rotX || 0);
+      const sinX = Math.sin(mol.rotX || 0);
+
+      // 各原子を分子重心基準で3D回転し、ワールドZ位置(cz)と合算して透視投影
+      const projAtoms = new Array(aLen);
+      for (let ai = 0; ai < aLen; ai++) {
+        const a = atoms[ai];
+        const lx = a.x - cx;
+        const ly = a.y - cy;
+        const lz = (a.z || 0) - cz;
+
+        const x1 = lx * cosY - lz * sinY;
+        const z1 = lx * sinY + lz * cosY;
+        const y2 = ly * cosX - z1 * sinX;
+        const z2 = ly * sinX + z1 * cosX;
+
+        const worldZ = cz + z2;
+        const dz = Math.max(80, PERSP_DIST - worldZ);
+        const pScale = Math.max(0.58, Math.min(1.52, PERSP_DIST / dz));
+
+
+        const px = cx + x1 * pScale;
+        const py = cy + y2 * pScale;
+
+        projAtoms[ai] = { a, px, py, depth: dz, scale: pScale };
+        drawList3D.push({ kind: 0, depth: dz, a, px, py, scale: pScale });
+
+        if (a.slotAtom) {
+          const sa = a.slotAtom;
+          const sx = px + 12 * pScale;
+          const sy = py - 12 * pScale;
+          slotLines.push(px, py, sx, sy);
+          visibleSlotAtoms.push({ sa, x: sx, y: sy, scale: pScale });
+        }
+      }
+
+      // 結合バーの3D投影データ登録
+      const bonds = mol.bonds;
+      for (let bi = 0, bLen = bonds.length; bi < bLen; bi++) {
+        const b = bonds[bi];
+        const p1 = projAtoms[b.a];
+        const p2 = projAtoms[b.b];
+
+        const s1 = p1.a.slotAtom;
+        const s2 = p2.a.slotAtom;
+        if (s1 && s2) {
+          childBonds.push(
+            p1.px + 12 * p1.scale, p1.py - 12 * p1.scale,
+            p2.px + 12 * p2.scale, p2.py - 12 * p2.scale
+          );
+        }
+
+        const dx3 = p2.a.x - p1.a.x;
+        const dy3 = p2.a.y - p1.a.y;
+        const dz3 = (p2.a.z || 0) - (p1.a.z || 0);
+        const dist3 = Math.hypot(dx3, dy3, dz3);
+        const stretchRatio = dist3 / Math.max(1, b.restLen);
+        const tension = Math.max(0, Math.min(1, (stretchRatio - 1.05) / denomStretch));
+        const strength = getBondStrength(p1.a.type, p2.a.type) * state.bondStrengthScale;
+
+        let color;
+        if (tension > 0.65) color = "#ef4444";
+        else if (tension > 0.25) color = "#f59e0b";
+        else color = Math.abs(b.torsion) > 0.15 ? "#7dd3fc" : "#cbd5e1";
+
+        const avgDepth = (p1.depth + p2.depth) * 0.5;
+        const avgScale = (p1.scale + p2.scale) * 0.5;
+
+        drawList3D.push({
+          kind: 1,
+          depth: avgDepth + 1.5, // 結合棒の端が球の中心背後に自然に収まるオフセット
+          p1,
+          p2,
+          color,
+          strength,
+          tension,
+          avgScale
+        });
+
+        if (lodMicro && stretchRatio >= 1.25) {
+          stretchLabels.push({
+            text: stretchRatio.toFixed(2) + "x",
+            x: (p1.px + p2.px) * 0.5,
+            y: (p1.py + p2.py) * 0.5 - 6,
+            high: tension > 0.65
+          });
+        }
+      }
+    }
+
+    // 奥（depthが大きいもの）から手前（depthが小さいもの）へZソート
+    drawList3D.sort((u, v) => v.depth - u.depth);
+
+    ctx.lineCap = "round";
+    let isDashed = false;
+
+    for (let i = 0, len = drawList3D.length; i < len; i++) {
+      const item = drawList3D[i];
+      const depthAlpha = Math.max(0.45, Math.min(1.0, 1.22 - (item.depth / PERSP_DIST) * 0.35));
+
+      if (item.kind === 1) {
+        // 3D立体結合シリンダー（暗色アウトライン＋立体ハイライト芯線）
+        const baseW = Math.max(1.4, Math.min(3.8, (1.3 + item.strength * 1.05) * item.avgScale));
+        const lineW = Math.max(0.9, baseW * (1 - item.tension * 0.28));
+
+        if (isDashed) { ctx.setLineDash([]); isDashed = false; }
+        ctx.globalAlpha = depthAlpha;
+        ctx.strokeStyle = "rgba(7, 11, 20, 0.88)";
+        ctx.lineWidth = lineW + 2.2 * item.avgScale;
+        ctx.beginPath();
+        ctx.moveTo(item.p1.px, item.p1.py);
+        ctx.lineTo(item.p2.px, item.p2.py);
+        ctx.stroke();
+
+        const needDash = lodMicro && item.strength < 0.85;
+        if (needDash !== isDashed) {
+          ctx.setLineDash(needDash ? [3.5, 2.5] : []);
+          isDashed = needDash;
+        }
+        ctx.strokeStyle = item.color;
+        ctx.lineWidth = lineW;
+        ctx.beginPath();
+        ctx.moveTo(item.p1.px, item.p1.py);
+        ctx.lineTo(item.p2.px, item.p2.py);
+        ctx.stroke();
+      } else {
+        // 3D投影された立体原子球スプライト（手前は大きくクッキリ、奥は小さく暗く）
+        const a = item.a;
+        const isExcited = a.type === "Fe" && a.valenceState === 3;
+        const scaledR = a.r * item.scale;
+        const showText = drawLabels && (scaledR * zoom >= 5.2);
+        const sp = getAtomSprite(a.type, a.r, showText, isExcited);
+        const drawHalf = sp.half * item.scale;
+        const drawSize = drawHalf * 2;
+
+        ctx.globalAlpha = depthAlpha;
+        ctx.drawImage(sp.canvas, item.px - drawHalf, item.py - drawHalf, drawSize, drawSize);
+      }
+    }
+
+    if (isDashed) ctx.setLineDash([]);
+    ctx.globalAlpha = 1.0;
+    ctx.lineCap = "butt";
+  }
+
+  // 伸び率ラベルの一括描画（顕微鏡モードのみ）
+  if (stretchLabels.length > 0) {
+    ctx.font = "bold 7px monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    for (let i = 0, len = stretchLabels.length; i < len; i++) {
+      const sl = stretchLabels[i];
+      ctx.fillStyle = sl.high ? "#fca5a5" : "#fde68a";
+      ctx.fillText(sl.text, sl.x, sl.y);
+    }
+  }
+
+  // 仮止め破線の一括描画
+  if (slotLines.length > 0) {
+    ctx.strokeStyle = "rgba(52, 211, 153, 0.75)";
+    ctx.setLineDash([2, 2]);
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    for (let i = 0, len = slotLines.length; i < len; i += 4) {
+      ctx.moveTo(slotLines[i], slotLines[i + 1]);
+      ctx.lineTo(slotLines[i + 2], slotLines[i + 3]);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // 仮止め材料原子のオフスクリーンスプライト描画
+  for (let i = 0, len = visibleSlotAtoms.length; i < len; i++) {
+    const item = visibleSlotAtoms[i];
+    const sa = item.sa || item;
+    const sc = item.scale || 1.0;
+    const sp = getAtomSprite(sa.type, sa.r * 0.75, false, false);
+    const half = sp.half * sc;
+    ctx.drawImage(sp.canvas, (item.x !== undefined ? item.x : sa.x) - half, (item.y !== undefined ? item.y : sa.y) - half, half * 2, half * 2);
+  }
+
+  // 子鎖（主鎖）の一括描画
+  if (childBonds.length > 0) {
+    ctx.strokeStyle = "rgba(52, 211, 153, 0.85)";
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    for (let i = 0, len = childBonds.length; i < len; i += 4) {
+      ctx.moveTo(childBonds[i], childBonds[i + 1]);
+      ctx.lineTo(childBonds[i + 2], childBonds[i + 3]);
+    }
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+
+
+
+
+
+function getMainSimCanvas() {
+  return (
+    document.getElementById("canvas-2d") ||
+    document.getElementById("sim-canvas") ||
+    document.getElementById("main-canvas") ||
+    document.querySelector("canvas")
+  );
+}
+
+function bindMoleculeSelectionOnce() {
+  const mainCanvas = getMainSimCanvas();
+  if (!mainCanvas || mainCanvas.dataset.molPickBound === "1") return;
+  mainCanvas.dataset.molPickBound = "1";
+
+  mainCanvas.addEventListener("click", (ev) => {
+    if (!Array.isArray(state.molecules) || state.molecules.length === 0) return;
+    const rect = mainCanvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+
+    const scaleX = mainCanvas.width / rect.width;
+    const scaleY = mainCanvas.height / rect.height;
+    const clickCanvasX = (ev.clientX - rect.left) * scaleX;
+    const clickCanvasY = (ev.clientY - rect.top) * scaleY;
+
+    const zoom = state.camZoom || 1;
+    const invZoom = 1 / zoom;
+    const halfW = state.width * 0.5;
+    const halfH = state.height * 0.5;
+    const worldX = (clickCanvasX - mainCanvas.width * 0.5 - (state.camPanX || 0)) * invZoom + halfW;
+    const worldY = (clickCanvasY - mainCanvas.height * 0.5 - (state.camPanY || 0)) * invZoom + halfH;
+
+    let bestMol = null;
+    let bestDist = 48 * invZoom;
+
+    for (let mi = 0; mi < state.molecules.length; mi++) {
+      const mol = state.molecules[mi];
+      if (!mol.atoms || mol.atoms.length === 0) continue;
+      let cx = 0, cy = 0;
+      for (let ai = 0; ai < mol.atoms.length; ai++) {
+        cx += mol.atoms[ai].x;
+        cy += mol.atoms[ai].y;
+      }
+      cx /= mol.atoms.length;
+      cy /= mol.atoms.length;
+
+      const d = Math.hypot(worldX - cx, worldY - cy);
+      if (d < bestDist) {
+        bestDist = d;
+        bestMol = mol;
+      }
+    }
+
+    if (bestMol) {
+      state.selectedMolId = bestMol.id;
+    } else if (bestDist > 120 * invZoom) {
+      state.selectedMolId = null;
+    }
+  });
+}
+
+function buildFormulaString(atoms) {
+  const counts = Object.create(null);
+  const order = ["C", "H", "N", "O", "S", "P", "Fe", "Mg"];
+  for (let i = 0; i < atoms.length; i++) {
+    const t = atoms[i].type;
+    counts[t] = (counts[t] || 0) + 1;
+  }
+  const seen = new Set();
+  const parts = [];
+  for (let i = 0; i < order.length; i++) {
+    const el = order[i];
+    if (counts[el]) {
+      parts.push(el + (counts[el] > 1 ? counts[el] : ""));
+      seen.add(el);
+    }
+  }
+  for (const el in counts) {
+    if (!seen.has(el)) {
+      parts.push(el + (counts[el] > 1 ? counts[el] : ""));
+    }
+  }
+ return parts.join(" ");
+}
+
+function getComplexMoleculeSummary() {
+  const mols = Array.isArray(state.molecules) ? state.molecules : [];
+  let chnoTotal = 0;
+  let chnoOrganic = 0; // Fe, Mgを含まない純粋なC-H-N-O(+S/P)骨格
+  const ranked = [];
+
+  for (let i = 0; i < mols.length; i++) {
+    const m = mols[i];
+    const atoms = m.atoms || [];
+    if (atoms.length === 0) continue;
+
+    let hasC = false, hasH = false, hasN = false, hasO = false, hasMetal = false;
+    for (let j = 0; j < atoms.length; j++) {
+      const t = atoms[j].type;
+      if (t === "C") hasC = true;
+      else if (t === "H") hasH = true;
+      else if (t === "N") hasN = true;
+      else if (t === "O") hasO = true;
+      else if (t === "Fe" || t === "Mg") hasMetal = true;
+    }
+
+    const isCHNO = hasC && hasH && hasN && hasO;
+    if (isCHNO) {
+      chnoTotal++;
+      if (!hasMetal) chnoOrganic++;
+    }
+
+    ranked.push({
+      id: m.id,
+      atomCount: atoms.length,
+      bondCount: (m.bonds || []).length,
+      formula: buildFormulaString(atoms).replace(/\s+/g, ""),
+      isCHNO
+    });
+  }
+
+  ranked.sort((a, b) => b.atomCount - a.atomCount || b.bondCount - a.bondCount);
+  const top5 = ranked.slice(0, 5).map((r) => {
+    const tag = r.isCHNO ? "*" : "";
+    return `${r.formula}${tag}(#${r.id}:${r.atomCount}a/${r.bondCount}b)`;
+  });
+
+  return {
+    largestLine: top5.length > 0 ? top5.join(", ") : "None",
+    chnoLine: `${chnoTotal} (Organic:${chnoOrganic})`
+  };
+}
+
+function ensureDetailInspectorDom(mainCanvas) {
+  if (state.inspectorZoom === undefined) state.inspectorZoom = 1.0;
+  const host = document.getElementById("puzzle-stage") || (mainCanvas ? mainCanvas.parentElement : null) || document.body;
+  if (host && host !== document.body && getComputedStyle(host).position === "static") {
+    host.style.position = "relative";
+  }
+
+  let hud = document.getElementById("mol-detail-inspector-hud");
+  if (!hud) {
+    hud = document.createElement("div");
+    hud.id = "mol-detail-inspector-hud";
+    hud.style.cssText = [
+      "position:fixed",
+      "right:14px",
+      "top:64px",
+      "width:272px",
+      "max-height:calc(100vh - 84px)",
+      "overflow-y:auto",
+      "background:rgba(15, 23, 42, 0.88)",
+      "border:1px solid rgba(56, 189, 248, 0.45)",
+      "border-radius:6px",
+      "padding:10px 12px",
+      "color:#e2e8f0",
+      "font:11px/1.45 monospace",
+      "z-index:40",
+      "box-shadow:0 8px 24px rgba(2, 6, 23, 0.65)",
+      "display:none"
+    ].join(";");
+    hud.innerHTML = [
+      '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(148,163,184,0.25);padding-bottom:4px;margin-bottom:6px;">',
+     '<span style="font-weight:bold;color:#38bdf8;">MOLECULE INSPECTOR</span>',
+      '<span style="display:inline-flex;gap:4px;">',
+      '<button id="btn-copy-mol-info" type="button" style="background:rgba(30,41,59,0.9);color:#7dd3fc;border:1px solid rgba(56,189,248,0.45);border-radius:3px;padding:1px 6px;font:10px monospace;cursor:pointer;">COPY</button>',
+      '<button id="btn-clear-mol-lock" type="button" style="background:rgba(30,41,59,0.9);color:#cbd5e1;border:1px solid rgba(148,163,184,0.35);border-radius:3px;padding:1px 6px;font:10px monospace;cursor:pointer;">CLEAR</button>',
+      '</span>',
+      "</div>",
+     '<canvas id="mol-mini-3d-canvas" width="246" height="118" style="width:100%;height:118px;background:rgba(2,6,23,0.75);border:1px solid rgba(51,65,85,0.65);border-radius:4px;display:block;margin-bottom:7px;"></canvas>',
+      '<div id="mol-detail-sections"></div>'
+    ].join("");
+    document.body.appendChild(hud);
+
+    const miniCanvas = hud.querySelector("#mol-mini-3d-canvas");
+    if (miniCanvas && !miniCanvas._wheelZoomBound) {
+      miniCanvas._wheelZoomBound = true;
+      miniCanvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.15 : 0.87;
+        const cur = state.inspectorZoom ?? 1.0;
+        state.inspectorZoom = Math.max(0.5, Math.min(4.0, Number((cur * factor).toFixed(3))));
+      }, { passive: false });
+    }
+
+  const clearBtn = document.getElementById("btn-clear-mol-lock");
+    if (clearBtn) {
+      clearBtn.addEventListener("click", () => {
+        state.selectedMolId = null;
+        hud.style.display = "none";
+      });
+    }
+
+    const copyBtn = document.getElementById("btn-copy-mol-info");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", async () => {
+        const secBox = document.getElementById("mol-detail-sections");
+        const text = secBox ? secBox.innerText.trim() : "";
+        if (!text) return;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+          }
+          copyBtn.textContent = "COPIED";
+          setTimeout(() => { copyBtn.textContent = "COPY"; }, 1000);
+        } catch (_) {}
+      });
+    }
+  }
+
+  let overlay = document.getElementById("inspector-callout-canvas");
+  if (!overlay) {
+    overlay = document.createElement("canvas");
+    overlay.id = "inspector-callout-canvas";
+    document.body.appendChild(overlay);
+  }
+  overlay.style.cssText = "position:fixed;left:0;top:0;width:100vw;height:100vh;margin:0;padding:0;background:transparent;pointer-events:none;z-index:35;";
+  if (overlay.width !== window.innerWidth || overlay.height !== window.innerHeight) {
+    overlay.width = window.innerWidth;
+    overlay.height = window.innerHeight;
+  }
+
+  return { hud, overlay };
+}
+
+// 受動的観測辞書（500分子データベース自動接続 ＋ 骨格フォールバック照合エンジン）
+const FALLBACK_TEST_MOLECULES = [
+  {
+    id: "H",
+    formula: "H",
+    name: "水素原子 (Hydrogen Radical)",
+    geometry: "単原子ラジカル",
+    signature: "H()",
+    desc: "不対電子を1つ持つ最も単純な反応性ラジカルだ。他の原子と出会うと速やかに共有結合を形成し、分子成長の起点となる。"
+  },
+  {
+    id: "H2",
+    formula: "H2",
+    name: "水素分子 (Dihydrogen)",
+    geometry: "直線形 (結合距離 74 pm)",
+    signature: "H(H-1)|H(H-1)",
+    desc: "宇宙で最も豊富な二原子分子だ。2つの水素原子が1対の電子を共有して安定化しており、熱水環境では還元エネルギーの担い手となる。"
+  },
+  {
+    id: "H2O",
+    formula: "H2O",
+    name: "水 (Water)",
+    geometry: "折れ線形 (結合角 104.5度)",
+    signature: "H(O-1)|H(O-1)|O(H-1,H-1)",
+    desc: "生命維持の基盤となる万能溶媒だ。酸素の非共有電子対が結合を104.5度に折り曲げたおかげで強い極性が生まれ、氷が水に浮くという稀有な物理特性を獲得している。"
+  }
+];
+
+function toSkeletonSignature(sig) {
+  if (!sig) return "";
+  return sig
+    .split("|")
+    .map((token) => {
+      const openIdx = token.indexOf("(");
+      const closeIdx = token.lastIndexOf(")");
+      if (openIdx < 0 || closeIdx <= openIdx) return token;
+      const head = token.slice(0, openIdx);
+      const inner = token.slice(openIdx + 1, closeIdx);
+      if (!inner) return head + "()";
+      const neighbors = inner
+        .split(",")
+        .map((nb) => nb.replace(/-\d+$/, ""))
+        .sort();
+      return head + "(" + neighbors.join(",") + ")";
+    })
+    .sort()
+    .join("|");
+}
+
+const KNOWN_MOLECULE_REGISTRY = {
+  exactMap: new Map(),
+  skeletonMap: new Map(),
+  loadedCount: 0
+};
+
+function registerKnownMolecules(list) {
+  if (!Array.isArray(list)) return 0;
+  let added = 0;
+  for (let i = 0; i < list.length; i++) {
+    const item = list[i];
+    if (!item || !item.signature) continue;
+    if (!KNOWN_MOLECULE_REGISTRY.exactMap.has(item.signature)) {
+      KNOWN_MOLECULE_REGISTRY.exactMap.set(item.signature, item);
+      added++;
+    }
+    const skel = toSkeletonSignature(item.signature);
+    if (skel && !KNOWN_MOLECULE_REGISTRY.skeletonMap.has(skel)) {
+      KNOWN_MOLECULE_REGISTRY.skeletonMap.set(skel, item);
+    }
+  }
+  KNOWN_MOLECULE_REGISTRY.loadedCount = KNOWN_MOLECULE_REGISTRY.exactMap.size;
+  return added;
+}
+
+function syncKnownMoleculeSources() {
+  const CANDIDATE_GLOBAL_KEYS = [
+    "CHEMSIM1_MOLECULES",
+    "MOLECULE_DB",
+    "MOLECULES_DB",
+    "MOLECULES_DATA",
+    "KNOWN_MOLECULES_DB"
+  ];
+
+  registerKnownMolecules(FALLBACK_TEST_MOLECULES);
+
+  if (typeof MOLECULE_DB !== "undefined" && Array.isArray(MOLECULE_DB)) {
+    registerKnownMolecules(MOLECULE_DB);
+  }
+  if (typeof CHEMSIM1_MOLECULES !== "undefined" && Array.isArray(CHEMSIM1_MOLECULES)) {
+    registerKnownMolecules(CHEMSIM1_MOLECULES);
+  }
+
+  for (let i = 0; i < CANDIDATE_GLOBAL_KEYS.length; i++) {
+    const arr = window[CANDIDATE_GLOBAL_KEYS[i]];
+    if (Array.isArray(arr) && arr.length > 0) {
+      registerKnownMolecules(arr);
+    }
+  }
+  return KNOWN_MOLECULE_REGISTRY.loadedCount;
+}
+
+syncKnownMoleculeSources();
+window.addEventListener("load", syncKnownMoleculeSources);
+function computeMoleculeSignature(atoms, bonds) {
+  const DEFAULT_BOND_ORDER = 1;
+  const n = atoms.length;
+  const adj = Array.from({ length: n }, () => []);
+
+  for (let i = 0; i < bonds.length; i++) {
+    const b = bonds[i];
+    const a1 = atoms[b.a];
+    const a2 = atoms[b.b];
+    if (!a1 || !a2) continue;
+    const order = b.order || DEFAULT_BOND_ORDER;
+    adj[b.a].push(a2.type + "-" + order);
+    adj[b.b].push(a1.type + "-" + order);
+  }
+
+  const tokens = new Array(n);
+  for (let i = 0; i < n; i++) {
+    adj[i].sort();
+    tokens[i] = atoms[i].type + "(" + adj[i].join(",") + ")";
+  }
+  tokens.sort();
+  return tokens.join("|");
+}
+
+function lookupKnownMolecule(exactSig) {
+  if (!exactSig) return null;
+  const exactHit = KNOWN_MOLECULE_REGISTRY.exactMap.get(exactSig);
+  if (exactHit) return { item: exactHit, matchType: "EXACT" };
+  const skelSig = toSkeletonSignature(exactSig);
+  const skelHit = KNOWN_MOLECULE_REGISTRY.skeletonMap.get(skelSig);
+  if (skelHit) return { item: skelHit, matchType: "SKELETON" };
+  return null;
+}
+
+function renderSelectedMoleculeInspector() {
+  bindMoleculeSelectionOnce();
+  ensureBatchScannerDom();
+  const mainCanvas = getMainSimCanvas();
+  if (!mainCanvas) return;
+
+  const { hud, overlay } = ensureDetailInspectorDom(mainCanvas);
+  const octx = overlay.getContext("2d");
+  octx.clearRect(0, 0, overlay.width, overlay.height);
+
+  if (state.selectedMolId === null || state.selectedMolId === undefined || !Array.isArray(state.molecules)) {
+    hud.style.display = "none";
+    return;
+  }
+
+  const mol = state.molecules.find((m) => m.id === state.selectedMolId);
+  if (!mol || !mol.atoms || mol.atoms.length === 0) {
+    hud.style.display = "none";
+    return;
+  }
+
+  hud.style.display = "block";
+
+  // 分子の3D重心と外接半径を計算
+  const atoms = mol.atoms;
+  const bonds = mol.bonds || [];
+  let cx = 0, cy = 0, cz = 0;
+  let excitedFeCount = 0;
+  let slotCount = 0;
+  let speedSum = 0;
+
+  for (let i = 0; i < atoms.length; i++) {
+    const a = atoms[i];
+    cx += a.x;
+    cy += a.y;
+    cz += (a.z || 0);
+    if (a.type === "Fe" && a.valenceState === 3) excitedFeCount++;
+    if (a.slotAtom) slotCount++;
+    speedSum += Math.hypot(a.vx || 0, a.vy || 0, a.vz || 0);
+  }
+  const invLen = 1 / atoms.length;
+  cx *= invLen;
+  cy *= invLen;
+  cz *= invLen;
+  const avgSpeed = speedSum * invLen;
+
+  let maxLocalR = 14;
+  for (let i = 0; i < atoms.length; i++) {
+    const d = Math.hypot(atoms[i].x - cx, atoms[i].y - cy, (atoms[i].z || 0) - cz) + (atoms[i].r || 8);
+    if (d > maxLocalR) maxLocalR = d;
+  }
+
+  // ワールド座標 -> メインCanvas座標 -> ビューポート(画面)座標へ変換
+  const cRect = mainCanvas.getBoundingClientRect();
+  const scaleX = cRect.width / (mainCanvas.width || 1);
+  const scaleY = cRect.height / (mainCanvas.height || 1);
+  const zoom = state.camZoom || 1;
+  const halfW = state.width * 0.5;
+  const halfH = state.height * 0.5;
+
+  const rawCanvasX = mainCanvas.width * 0.5 + (state.camPanX || 0) + (cx - halfW) * zoom;
+  const rawCanvasY = mainCanvas.height * 0.5 + (state.camPanY || 0) + (cy - halfH) * zoom;
+  const ax = cRect.left + rawCanvasX * scaleX;
+  const ay = cRect.top + rawCanvasY * scaleY;
+  const reticleR = Math.max(18, Math.min(90, maxLocalR * zoom * scaleX + 6));
+
+  const hRect = hud.getBoundingClientRect();
+  if (hRect.width > 0 && hRect.height > 0) {
+    const tx = hRect.left;
+    const ty = Math.max(hRect.top + 18, Math.min(hRect.bottom - 18, ay));
+    const minHorizontal = 24;
+    const diagX = ax + Math.abs(ty - ay);
+    const ex = Math.min(tx - minHorizontal, diagX);
+    const ey = ty;
+
+    octx.save();
+    octx.strokeStyle = "rgba(34, 211, 238, 0.85)";
+    octx.lineWidth = 1.4;
+    octx.beginPath();
+    octx.arc(ax, ay, reticleR, 0, Math.PI * 2);
+    octx.stroke();
+
+    const angle = Math.atan2(ey - ay, ex - ax);
+    const sx = ax + Math.cos(angle) * reticleR;
+    const sy = ay + Math.sin(angle) * reticleR;
+
+    octx.strokeStyle = "#22d3ee";
+    octx.lineWidth = 1.5;
+    octx.shadowColor = "rgba(34, 211, 238, 0.65)";
+    octx.shadowBlur = 6;
+    octx.beginPath();
+    octx.moveTo(sx, sy);
+    octx.lineTo(ex, ey);
+    octx.lineTo(tx, ty);
+    octx.stroke();
+
+    octx.fillStyle = "#34d399";
+    octx.beginPath();
+    octx.arc(tx, ty, 3.2, 0, Math.PI * 2);
+    octx.fill();
+    octx.restore();
+  }
+
+ // ミニ3Dビューア（立体球棒 / 量子クラウド切替投影）
+  const MINI_QUANTUM_SPECS = {
+    H:  { z: 1,  en: 2.20, ve: 1, core: "#e2e8f0" },
+    C:  { z: 6,  en: 2.55, ve: 4, core: "#94a3b8" },
+    N:  { z: 7,  en: 3.04, ve: 5, core: "#60a5fa" },
+    O:  { z: 8,  en: 3.44, ve: 6, core: "#f87171" },
+    P:  { z: 15, en: 2.19, ve: 5, core: "#c084fc" },
+    S:  { z: 16, en: 2.58, ve: 6, core: "#facc15" },
+    Mg: { z: 12, en: 1.31, ve: 2, core: "#34d399" },
+    Fe: { z: 26, en: 1.83, ve: 2, core: "#f97316" }
+  };
+
+  const miniCanvas = document.getElementById("mol-mini-3d-canvas");
+  if (miniCanvas) {
+    let qToggleBtn = document.getElementById("btn-mini3d-quantum-toggle");
+    if (!qToggleBtn && miniCanvas.parentElement) {
+      qToggleBtn = document.createElement("button");
+      qToggleBtn.id = "btn-mini3d-quantum-toggle";
+      qToggleBtn.type = "button";
+      qToggleBtn.style.cssText = "width:100%;margin-bottom:4px;padding:3px 6px;font-size:10px;text-align:center;";
+      qToggleBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        state.inspectorQuantum3D = !state.inspectorQuantum3D;
+      });
+      miniCanvas.parentElement.insertBefore(qToggleBtn, miniCanvas);
+    }
+
+    const isQuantumView = Boolean(state.inspectorQuantum3D);
+    if (qToggleBtn) {
+      const nextLabel = isQuantumView ? "[VIEW: 量子クラウド (球棒へ戻す)]" : "[VIEW: 立体球棒 (量子クラウドへ)]";
+      if (qToggleBtn.textContent !== nextLabel) qToggleBtn.textContent = nextLabel;
+      qToggleBtn.classList.toggle("active", isQuantumView);
+    }
+
+    const mctx = miniCanvas.getContext("2d");
+    const mw = miniCanvas.width;
+    const mh = miniCanvas.height;
+
+    const rotY = (mol.rotY || 0) + (state.simTicks || 0) * 0.008;
+    const rotX = mol.rotX || 0.35;
+    const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+    const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+    const zoomScale = state.inspectorZoom || 1;
+    const fitScale = (Math.min(mw, mh) * 0.36 / Math.max(18, maxLocalR)) * zoomScale;
+
+    const projectLocalPt = (lx, ly, lz) => {
+      const x1 = lx * cosY - lz * sinY;
+      const z1 = lx * sinY + lz * cosY;
+      const y2 = ly * cosX - z1 * sinX;
+      const z2 = ly * sinX + z1 * cosX;
+      const dz = Math.max(40, 140 + z2);
+      const pScale = (140 / dz) * fitScale;
+      return {
+        x: mw * 0.5 + x1 * pScale,
+        y: mh * 0.5 + y2 * pScale,
+        depth: dz,
+        scale: pScale
+      };
+    };
+
+    const pts3D = new Array(atoms.length);
+    for (let i = 0; i < atoms.length; i++) {
+      const a = atoms[i];
+      const proj = projectLocalPt(a.x - cx, a.y - cy, (a.z || 0) - cz);
+      pts3D[i] = {
+        x: proj.x,
+        y: proj.y,
+        r: Math.max(3.5, Math.min(28, (a.r || 7) * proj.scale * 0.85)),
+        depth: proj.depth,
+        scale: proj.scale,
+        type: a.type,
+        excited: a.type === "Fe" && a.valenceState === 3
+      };
+    }
+
+    if (!isQuantumView) {
+      mctx.clearRect(0, 0, mw, mh);
+      const queue = [];
+      for (let bi = 0; bi < bonds.length; bi++) {
+        const p1 = pts3D[bonds[bi].a];
+        const p2 = pts3D[bonds[bi].b];
+        if (!p1 || !p2) continue;
+        queue.push({ kind: "bond", depth: (p1.depth + p2.depth) * 0.5 + 1, p1, p2 });
+      }
+      for (let i = 0; i < pts3D.length; i++) {
+        queue.push({ kind: "atom", depth: pts3D[i].depth, p: pts3D[i] });
+      }
+      queue.sort((u, v) => v.depth - u.depth);
+
+      for (let i = 0; i < queue.length; i++) {
+        const item = queue[i];
+        if (item.kind === "bond") {
+          mctx.strokeStyle = "rgba(148, 163, 184, 0.75)";
+          mctx.lineWidth = 2;
+          mctx.beginPath();
+          mctx.moveTo(item.p1.x, item.p1.y);
+          mctx.lineTo(item.p2.x, item.p2.y);
+          mctx.stroke();
+        } else {
+          const p = item.p;
+          const spec = ELEMENTS[p.type] || { color: "#94a3b8" };
+          mctx.fillStyle = p.excited ? "#f59e0b" : spec.color;
+          mctx.beginPath();
+          mctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          mctx.fill();
+          if (p.r >= 6) {
+            mctx.fillStyle = "#070b14";
+            mctx.font = "bold 8px monospace";
+            mctx.textAlign = "center";
+            mctx.textBaseline = "middle";
+            mctx.fillText(p.type, p.x, p.y + 0.5);
+          }
+        }
+      }
+    } else {
+      mctx.fillStyle = "rgba(2, 6, 23, 0.34)";
+      mctx.fillRect(0, 0, mw, mh);
+
+      const gauss = () => (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 1.414;
+      const nAtoms = atoms.length;
+      const netDelta = new Array(nAtoms).fill(0);
+      const usedValence = new Array(nAtoms).fill(0);
+      const neighborVecs = Array.from({ length: nAtoms }, () => []);
+      let restLenSum = 0;
+
+      const bondEntries = [];
+      for (let bi = 0; bi < bonds.length; bi++) {
+        const b = bonds[bi];
+        const a1 = atoms[b.a];
+        const a2 = atoms[b.b];
+        const p1 = pts3D[b.a];
+        const p2 = pts3D[b.b];
+        if (!a1 || !a2 || !p1 || !p2) continue;
+
+        const q1 = MINI_QUANTUM_SPECS[a1.type] || { en: 2.5 };
+        const q2 = MINI_QUANTUM_SPECS[a2.type] || { en: 2.5 };
+        const order = b.order || 1;
+        usedValence[b.a] += order;
+        usedValence[b.b] += order;
+
+        const vx = a2.x - a1.x;
+        const vy = a2.y - a1.y;
+        const vz = (a2.z || 0) - (a1.z || 0);
+        const dist3 = Math.hypot(vx, vy, vz) || 1;
+        const restLen = Math.max(1, b.restLen || dist3);
+        restLenSum += restLen;
+
+        neighborVecs[b.a].push({ x: vx / dist3, y: vy / dist3, z: vz / dist3 });
+        neighborVecs[b.b].push({ x: -vx / dist3, y: -vy / dist3, z: -vz / dist3 });
+
+        const enDiff = q2.en - q1.en;
+        const shift = enDiff * 0.14 * order;
+        netDelta[b.a] += shift;
+        netDelta[b.b] -= shift;
+
+        const stretchRatio = dist3 / restLen;
+        const strength = getBondStrength(a1.type, a2.type) * (state.bondStrengthScale || 1);
+        bondEntries.push({
+          kind: "bondCloud",
+          depth: (p1.depth + p2.depth) * 0.5,
+          p1,
+          p2,
+          order,
+          enDiff,
+          stretchRatio,
+          strength
+        });
+      }
+
+      const avgRestLen = bonds.length > 0 ? (restLenSum / bonds.length) : 16;
+      const lpDist = Math.max(10, avgRestLen * 0.68);
+      const qQueue = bondEntries.slice();
+
+      for (let i = 0; i < nAtoms; i++) {
+        const a = atoms[i];
+        const p = pts3D[i];
+        const qSpec = MINI_QUANTUM_SPECS[a.type] || { z: 6, en: 2.5, ve: 4, core: "#94a3b8" };
+        const ownNonBonding = Math.max(0, qSpec.ve - usedValence[i]);
+        const lonePairs = Math.floor(ownNonBonding / 2);
+        const lpTargets = [];
+
+        if (lonePairs > 0) {
+          let rx = 0, ry = 0, rz = 0;
+          for (let k = 0; k < neighborVecs[i].length; k++) {
+            rx -= neighborVecs[i][k].x;
+            ry -= neighborVecs[i][k].y;
+            rz -= neighborVecs[i][k].z;
+          }
+          let rLen = Math.hypot(rx, ry, rz);
+          if (rLen < 0.05) { rx = 0; ry = 1; rz = 0; rLen = 1; }
+          rx /= rLen; ry /= rLen; rz /= rLen;
+
+          const lx0 = a.x - cx;
+          const ly0 = a.y - cy;
+          const lz0 = (a.z || 0) - cz;
+
+          if (lonePairs === 1) {
+            lpTargets.push(projectLocalPt(lx0 + rx * lpDist, ly0 + ry * lpDist, lz0 + rz * lpDist));
+          } else {
+            let ref = neighborVecs[i][0] || { x: 1, y: 0, z: 0 };
+            let px = ry * ref.z - rz * ref.y;
+            let py = rz * ref.x - rx * ref.z;
+            let pz = rx * ref.y - ry * ref.x;
+            let pLen = Math.hypot(px, py, pz);
+            if (pLen < 0.05) {
+              ref = Math.abs(rx) < 0.8 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 };
+              px = ry * ref.z - rz * ref.y;
+              py = rz * ref.x - rx * ref.z;
+              pz = rx * ref.y - ry * ref.x;
+              pLen = Math.hypot(px, py, pz) || 1;
+            }
+            px /= pLen; py /= pLen; pz /= pLen;
+
+            if (lonePairs === 2) {
+              const cosA = 0.62, sinA = 0.78;
+              const signs = [1, -1];
+              for (let s = 0; s < signs.length; s++) {
+                const sg = signs[s];
+                lpTargets.push(projectLocalPt(
+                  lx0 + (rx * cosA + px * sinA * sg) * lpDist,
+                  ly0 + (ry * cosA + py * sinA * sg) * lpDist,
+                  lz0 + (rz * cosA + pz * sinA * sg) * lpDist
+                ));
+              }
+            } else {
+              const qx = ry * pz - rz * py;
+              const qy = rz * px - rx * pz;
+              const qz = rx * py - ry * px;
+              const cosA = 0.34, sinA = 0.94;
+              for (let k = 0; k < lonePairs; k++) {
+                const theta = (2 * Math.PI * k) / lonePairs;
+                const cosT = Math.cos(theta), sinT = Math.sin(theta);
+                const ox = px * cosT + qx * sinT;
+                const oy = py * cosT + qy * sinT;
+                const oz = pz * cosT + qz * sinT;
+                lpTargets.push(projectLocalPt(
+                  lx0 + (rx * cosA + ox * sinA) * lpDist,
+                  ly0 + (ry * cosA + oy * sinA) * lpDist,
+                  lz0 + (rz * cosA + oz * sinA) * lpDist
+                ));
+              }
+            }
+          }
+        }
+
+        qQueue.push({
+          kind: "atomCloud",
+          depth: p.depth,
+          p,
+          qSpec,
+          delta: netDelta[i],
+          lpTargets
+        });
+      }
+
+      qQueue.sort((u, v) => v.depth - u.depth);
+
+      for (let i = 0; i < qQueue.length; i++) {
+        const item = qQueue[i];
+        if (item.kind === "bondCloud") {
+          const { p1, p2, order, enDiff, stretchRatio, strength } = item;
+          const dx = p2.x - p1.x;
+          const dy = p2.y - p1.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len;
+          const ny = dx / len;
+
+          const strainFactor = Math.max(0.32, Math.min(1.15, 1.15 - Math.max(0, stretchRatio - 1.0) * 1.1));
+          const dotCount = Math.min(150, Math.max(14, Math.round(64 * order * strainFactor)));
+          const latSigma = Math.max(2.2, len * (order === 1 ? 0.085 : 0.14) * (2.0 - strainFactor));
+          const polarPower = Math.abs(enDiff) < 0.08 ? 1.0 : (enDiff > 0 ? 0.76 : 1.32);
+
+          for (let d = 0; d < dotCount; d++) {
+            const t = Math.pow(Math.random(), polarPower);
+            const lateral = gauss() * latSigma;
+            const px = p1.x + dx * t + nx * lateral;
+            const py = p1.y + dy * t + ny * lateral;
+            const endFade = Math.sin(Math.PI * (0.12 + t * 0.76));
+            const latFade = Math.exp(-(lateral * lateral) / (2 * latSigma * latSigma));
+            const isPi = order > 1 && Math.abs(lateral) > latSigma * 0.62;
+
+            mctx.fillStyle = isPi ? "#a855f7" : (strength < 0.75 ? "#38bdf8" : "#22d3ee");
+            mctx.globalAlpha = endFade * latFade * (0.35 + Math.random() * 0.65) * strainFactor;
+            mctx.fillRect(px, py, 1.25, 1.25);
+          }
+          mctx.globalAlpha = 1.0;
+        } else {
+          const { p, qSpec, delta, lpTargets } = item;
+          const coreR = Math.max(2.6, p.r * 0.45);
+
+          if (Math.abs(delta) > 0.02) {
+            const intensity = Math.min(1, Math.abs(delta) * 2.2);
+            const haloR = coreR * (3.0 + intensity * 1.3);
+            const grad = mctx.createRadialGradient(p.x, p.y, coreR, p.x, p.y, haloR);
+            if (delta < 0) {
+              grad.addColorStop(0, "rgba(245, 158, 11, " + (0.32 * intensity).toFixed(3) + ")");
+              grad.addColorStop(1, "rgba(245, 158, 11, 0)");
+            } else {
+              grad.addColorStop(0, "rgba(56, 189, 248, " + (0.32 * intensity).toFixed(3) + ")");
+              grad.addColorStop(1, "rgba(56, 189, 248, 0)");
+            }
+            mctx.fillStyle = grad;
+            mctx.beginPath();
+            mctx.arc(p.x, p.y, haloR, 0, Math.PI * 2);
+            mctx.fill();
+          }
+
+          if (qSpec.z > 1) {
+            const innerSpread = coreR * 1.6;
+            for (let k = 0; k < 24; k++) {
+              const r = Math.abs(gauss()) * innerSpread;
+              const th = Math.random() * Math.PI * 2;
+              mctx.fillStyle = "#94a3b8";
+              mctx.globalAlpha = Math.exp(-r / (innerSpread * 1.3)) * 0.7;
+              mctx.fillRect(p.x + Math.cos(th) * r, p.y + Math.sin(th) * r, 1.15, 1.15);
+            }
+          }
+
+          for (let l = 0; l < lpTargets.length; l++) {
+            const lp = lpTargets[l];
+            const ldx = lp.x - p.x;
+            const ldy = lp.y - p.y;
+            const lLen = Math.hypot(ldx, ldy) || 1;
+            const lAng = Math.atan2(ldy, ldx);
+            for (let k = 0; k < 42; k++) {
+              const dist = coreR * 1.1 + Math.abs(gauss()) * (lLen * 0.56);
+              const spr = gauss() * 0.34;
+              const lx = p.x + Math.cos(lAng + spr) * dist;
+              const ly = p.y + Math.sin(lAng + spr) * dist;
+              const fade = Math.exp(-Math.max(0, dist - coreR) / (lLen * 0.85)) * Math.exp(-(spr * spr) / 0.2);
+              mctx.fillStyle = "#fbbf24";
+              mctx.globalAlpha = fade * (0.3 + Math.random() * 0.65);
+              mctx.fillRect(lx, ly, 1.2, 1.2);
+            }
+          }
+
+          mctx.globalAlpha = 1.0;
+          mctx.fillStyle = p.excited ? "#f59e0b" : qSpec.core;
+          mctx.beginPath();
+          mctx.arc(p.x, p.y, coreR, 0, Math.PI * 2);
+          mctx.fill();
+          mctx.strokeStyle = "#e2e8f0";
+          mctx.lineWidth = 1;
+          mctx.stroke();
+
+          mctx.font = "bold 9px monospace";
+          mctx.textAlign = "center";
+          mctx.textBaseline = "middle";
+          mctx.fillStyle = "#f8fafc";
+          mctx.fillText(p.type, p.x, p.y - coreR - 7);
+
+          const dSign = delta > 0.01 ? "+" : "";
+          const dTag = Math.abs(delta) <= 0.01 ? "d0.00" : ("d" + dSign + delta.toFixed(2));
+          mctx.font = "8px monospace";
+          mctx.fillStyle = delta < -0.01 ? "#fbbf24" : (delta > 0.01 ? "#38bdf8" : "#94a3b8");
+          mctx.fillText(dTag, p.x, p.y + coreR + 7);
+        }
+      }
+
+      mctx.font = "8px monospace";
+      mctx.textAlign = "left";
+      mctx.textBaseline = "bottom";
+      mctx.fillStyle = "#64748b";
+      mctx.fillText("[CYAN:sigma / AMBER:LP]", 4, mh - 3);
+    }
+  }
+
+  // 張力・結合・閉路指標の算出
+  let maxStretch = 0;
+  let stretchSum = 0;
+  let torsionSum = 0;
+  let weakestStrength = Infinity;
+
+  for (let bi = 0; bi < bonds.length; bi++) {
+    const b = bonds[bi];
+    const a1 = atoms[b.a];
+    const a2 = atoms[b.b];
+    if (!a1 || !a2) continue;
+    const d3 = Math.hypot(a2.x - a1.x, a2.y - a1.y, (a2.z || 0) - (a1.z || 0));
+    const ratio = d3 / Math.max(1, b.restLen || 1);
+    if (ratio > maxStretch) maxStretch = ratio;
+    stretchSum += ratio;
+    torsionSum += Math.abs(b.torsion || 0);
+    const st = getBondStrength(a1.type, a2.type) * (state.bondStrengthScale || 1);
+    if (st < weakestStrength) weakestStrength = st;
+  }
+
+  const avgStretch = bonds.length > 0 ? stretchSum / bonds.length : 1;
+  const avgTorsion = bonds.length > 0 ? torsionSum / bonds.length : 0;
+const cycleCount = Math.max(0, bonds.length - atoms.length + 1);
+  const formula = buildFormulaString(atoms);
+  const topoKey = atoms.length + ":" + bonds.length;
+  if (mol._cachedTopoKey !== topoKey) {
+    mol._cachedTopoKey = topoKey;
+    mol._cachedSignature = computeMoleculeSignature(atoms, bonds);
+  }
+const matchRes = lookupKnownMolecule(mol._cachedSignature);
+  const identified = matchRes ? matchRes.item : null;
+  const isSkeleton = matchRes && matchRes.matchType === "SKELETON";
+  const badgeText = isSkeleton ? "[SKELETON MATCH] " : "[IDENTIFIED] ";
+  const badgeColor = isSkeleton ? "#38bdf8" : "#34d399";
+  const borderColor = isSkeleton ? "rgba(56,189,248,0.45)" : "rgba(52,211,153,0.45)";
+  const bgColor = isSkeleton ? "rgba(14,165,233,0.13)" : "rgba(16,185,129,0.14)";
+  const identifiedHtml = identified
+    ? [
+        '<div style="background:' + bgColor + ';border:1px solid ' + borderColor + ';border-radius:4px;padding:6px;margin-bottom:6px;">',
+        '<div style="color:' + badgeColor + ';font-weight:bold;">' + badgeText + identified.name + '</div>',
+        '<div style="color:#a7f3d0;font-size:10px;margin-top:2px;">GEOMETRY: ' + (identified.geometry || "-") + '</div>',
+        '<div style="color:#cbd5e1;font-size:10px;line-height:1.45;margin-top:4px;">' + (identified.desc || "") + '</div>',
+        '</div>'
+      ].join("")
+    : "";
+
+  const secBox = document.getElementById("mol-detail-sections");
+  if (secBox) {
+    secBox.innerHTML = [
+      identifiedHtml,
+      '<div style="color:#7dd3fc;font-weight:bold;margin-top:2px;">[1. 組成・結合]</div>',
+      '<div>FORMULA : <span style="color:#f8fafc;font-weight:bold;">' + formula + '</span></div>',
+      '<div>ID / ATOMS: #' + mol.id + ' / ' + atoms.length + ' atoms, ' + bonds.length + ' bonds</div>',
+      '<div>CYCLES/SL : ' + cycleCount + ' loops / ' + slotCount + ' slotted</div>',
+      '<div style="color:#fbbf24;font-weight:bold;margin-top:6px;">[2. エネルギー・張力]</div>',
+      '<div>STRETCH   : max ' + maxStretch.toFixed(2) + 'x / avg ' + avgStretch.toFixed(2) + 'x</div>',
+      '<div>TORSION   : avg ' + avgTorsion.toFixed(2) + ' / strain ' + (mol.strain || 0).toFixed(2) + '</div>',
+      '<div>EXCITED Fe: ' + excitedFeCount + ' / minStr ' + (Number.isFinite(weakestStrength) ? weakestStrength.toFixed(2) : "-") + '</div>',
+      '<div style="color:#34d399;font-weight:bold;margin-top:6px;">[3. 3D位置・運動]</div>',
+      '<div>POS (X,Y) : ' + cx.toFixed(0) + ', ' + cy.toFixed(0) + '</div>',
+     '<div>DEPTH (Z) : ' + cz.toFixed(1) + ' / spd ' + avgSpeed.toFixed(2) + '</div>',
+      '<div>ROT (X,Y) : ' + (mol.rotX || 0).toFixed(2) + ', ' + (mol.rotY || 0).toFixed(2) + '</div>'
+    ].join("");
+  }
+}
+
+// オンデマンド全分子一斉スキャン（[SCAN] ボタン＆結果パネル）
+const BATCH_SCAN_CONFIG = {
+  maxDisplayRows: 40,
+  panelWidthPx: 330,
+  panelMaxHeightPx: 420,
+  autoCenterCamera: false
+};
+
+const batchScanState = {
+  lastReportText: "",
+  cycleCursorBySig: new Map()
+};
+
+function ensureBatchScannerDom() {
+  if (!document.getElementById("btn-batch-scan")) {
+    const buttons = Array.from(document.querySelectorAll("button"));
+    const reportBtn = buttons.find((b) => /\[REPORT\]|REPORT/i.test(b.textContent || ""));
+    if (reportBtn && reportBtn.parentElement) {
+      const scanBtn = document.createElement("button");
+      scanBtn.id = "btn-batch-scan";
+      scanBtn.type = "button";
+      scanBtn.textContent = "[SCAN]";
+      scanBtn.title = "反応槽内の全分子を一斉スキャンして既知化合物を一覧表示";
+      if (reportBtn.className) scanBtn.className = reportBtn.className;
+      scanBtn.style.borderColor = "rgba(52, 211, 153, 0.55)";
+      scanBtn.style.color = "#6ee7b7";
+      scanBtn.addEventListener("mousedown", (e) => e.stopPropagation());
+      scanBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        runBatchMoleculeScan();
+      });
+      reportBtn.parentElement.insertBefore(scanBtn, reportBtn.nextSibling);
+    }
+  }
+
+  let panel = document.getElementById("batch-scan-panel");
+  if (!panel) {
+    panel = document.createElement("div");
+    panel.id = "batch-scan-panel";
+    panel.style.cssText = [
+      "position:fixed",
+      "top:48px",
+      "left:50%",
+      "transform:translateX(-50%)",
+      "width:" + BATCH_SCAN_CONFIG.panelWidthPx + "px",
+      "max-width:calc(100vw - 24px)",
+      "max-height:" + BATCH_SCAN_CONFIG.panelMaxHeightPx + "px",
+      "display:none",
+      "flex-direction:column",
+      "background:rgba(7, 13, 26, 0.94)",
+      "border:1px solid rgba(52, 211, 153, 0.5)",
+      "border-radius:6px",
+      "box-shadow:0 12px 32px rgba(0, 0, 0, 0.65)",
+      "color:#e2e8f0",
+      "font-family:monospace",
+      "font-size:11px",
+      "z-index:1200",
+      "padding:10px",
+      "box-sizing:border-box"
+    ].join(";");
+
+    panel.addEventListener("mousedown", (e) => e.stopPropagation());
+    panel.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
+    document.body.appendChild(panel);
+  }
+  return panel;
+}
+
+function focusMoleculeBySignature(targetSig) {
+  if (!Array.isArray(state.molecules)) return;
+  const matches = [];
+  for (let i = 0; i < state.molecules.length; i++) {
+    const m = state.molecules[i];
+    if (!m || !m.atoms || m.atoms.length === 0) continue;
+    const bonds = m.bonds || [];
+    const topoKey = m.atoms.length + ":" + bonds.length;
+    if (m._cachedTopoKey !== topoKey) {
+      m._cachedTopoKey = topoKey;
+      m._cachedSignature = computeMoleculeSignature(m.atoms, bonds);
+    }
+    if (m._cachedSignature === targetSig) {
+      matches.push(m);
+    }
+  }
+
+  if (matches.length === 0) return;
+  const prevIdx = batchScanState.cycleCursorBySig.get(targetSig);
+  const nextIdx = (typeof prevIdx === "number") ? ((prevIdx + 1) % matches.length) : 0;
+  batchScanState.cycleCursorBySig.set(targetSig, nextIdx);
+
+  const chosen = matches[nextIdx];
+  state.selectedMolId = chosen.id;
+
+  if (BATCH_SCAN_CONFIG.autoCenterCamera && chosen.atoms.length > 0) {
+    let sx = 0, sy = 0;
+    for (let i = 0; i < chosen.atoms.length; i++) {
+      sx += chosen.atoms[i].x;
+      sy += chosen.atoms[i].y;
+    }
+    state.camPanX = (state.width * 0.5 - sx / chosen.atoms.length) * (state.camZoom || 1);
+    state.camPanY = (state.height * 0.5 - sy / chosen.atoms.length) * (state.camZoom || 1);
+  }
+
+  renderSelectedMoleculeInspector();
+}
+
+function runBatchMoleculeScan() {
+  const panel = ensureBatchScannerDom();
+  const mols = Array.isArray(state.molecules) ? state.molecules : [];
+  const totalMols = mols.length;
+
+  let exactTotal = 0;
+  let skeletonTotal = 0;
+  let unknownTotal = 0;
+  let cyclicTotal = 0;
+
+  const grouped = new Map();
+
+  for (let i = 0; i < totalMols; i++) {
+    const m = mols[i];
+    if (!m || !m.atoms || m.atoms.length === 0) continue;
+    const bonds = m.bonds || [];
+    if (bonds.length - m.atoms.length + 1 > 0) cyclicTotal++;
+
+    const topoKey = m.atoms.length + ":" + bonds.length;
+    if (m._cachedTopoKey !== topoKey) {
+      m._cachedTopoKey = topoKey;
+      m._cachedSignature = computeMoleculeSignature(m.atoms, bonds);
+    }
+
+    const sig = m._cachedSignature;
+    const hit = lookupKnownMolecule(sig);
+    if (!hit) {
+      unknownTotal++;
+      continue;
+    }
+
+    if (hit.matchType === "EXACT") exactTotal++;
+    else skeletonTotal++;
+
+    const groupKey = hit.matchType + "::" + hit.item.id;
+    let entry = grouped.get(groupKey);
+    if (!entry) {
+      entry = {
+        item: hit.item,
+        matchType: hit.matchType,
+        sig: sig,
+        count: 0,
+        sampleIds: []
+      };
+      grouped.set(groupKey, entry);
+    }
+    entry.count++;
+    entry.sampleIds.push(m.id);
+  }
+
+  const ranked = Array.from(grouped.values()).sort((a, b) => {
+    if (b.count !== a.count) return b.count - a.count;
+    return (a.item.formula || "").localeCompare(b.item.formula || "");
+  });
+
+  const knownTotal = exactTotal + skeletonTotal;
+  const knownPct = totalMols > 0 ? ((knownTotal / totalMols) * 100).toFixed(1) : "0.0";
+
+  const reportLines = [
+    "=== CHEMSIM2 BATCH MOLECULE SCAN ===",
+    "TOTAL MOLECULES : " + totalMols + " (KNOWN: " + knownTotal + " [" + knownPct + "%], NOVEL: " + unknownTotal + ")",
+    "MATCH BREAKDOWN : EXACT=" + exactTotal + " / SKELETON=" + skeletonTotal + " / CYCLIC=" + cyclicTotal,
+    "--- IDENTIFIED SPECIES (" + ranked.length + " types) ---"
+  ];
+  for (let i = 0; i < ranked.length; i++) {
+    const r = ranked[i];
+    reportLines.push(
+      (i + 1) + ". [" + r.matchType + "] " + r.item.formula + " | " + r.item.name + " : x" + r.count
+    );
+  }
+  batchScanState.lastReportText = reportLines.join("\n");
+
+  const rowsHtml = ranked.slice(0, BATCH_SCAN_CONFIG.maxDisplayRows).map((r) => {
+    const isSkel = r.matchType === "SKELETON";
+    const tagColor = isSkel ? "#38bdf8" : "#34d399";
+    const tagLabel = isSkel ? "SKEL" : "EXACT";
+    const escSig = r.sig.replace(/"/g, "&quot;");
+    return [
+      '<div class="batch-scan-row" data-sig="' + escSig + '" style="display:flex;align-items:center;justify-content:space-between;padding:5px 6px;border-bottom:1px solid rgba(51,65,85,0.55);cursor:pointer;border-radius:3px;">',
+      '<div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px;">',
+      '<span style="color:' + tagColor + ';font-weight:bold;margin-right:5px;">[' + tagLabel + ']</span>',
+      '<span style="color:#f8fafc;font-weight:bold;margin-right:6px;">' + (r.item.formula || r.item.id) + '</span>',
+      '<span style="color:#94a3b8;font-size:10px;">' + (r.item.name || "") + '</span>',
+      '</div>',
+      '<div style="color:#fbbf24;font-weight:bold;flex-shrink:0;">x' + r.count + '</div>',
+      '</div>'
+    ].join("");
+  }).join("");
+
+  panel.innerHTML = [
+    '<div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(52,211,153,0.35);padding-bottom:6px;margin-bottom:6px;">',
+    '<div style="color:#34d399;font-weight:bold;">BATCH MOLECULE SCANNER</div>',
+    '<div style="display:flex;gap:4px;">',
+    '<button id="btn-scan-rescan" type="button" style="padding:2px 6px;font-size:10px;cursor:pointer;">RESCAN</button>',
+    '<button id="btn-scan-copy" type="button" style="padding:2px 6px;font-size:10px;cursor:pointer;">COPY</button>',
+    '<button id="btn-scan-close" type="button" style="padding:2px 6px;font-size:10px;cursor:pointer;">CLOSE</button>',
+    '</div>',
+    '</div>',
+    '<div style="background:rgba(15,23,42,0.85);border:1px solid rgba(51,65,85,0.7);border-radius:4px;padding:6px;margin-bottom:6px;line-height:1.5;">',
+    '<div>TOTAL: <span style="color:#f8fafc;font-weight:bold;">' + totalMols + '</span> | KNOWN: <span style="color:#34d399;font-weight:bold;">' + knownTotal + '</span> (' + knownPct + '%) | NOVEL: <span style="color:#94a3b8;">' + unknownTotal + '</span></div>',
+    '<div>EXACT: <span style="color:#34d399;">' + exactTotal + '</span> | SKELETON: <span style="color:#38bdf8;">' + skeletonTotal + '</span> | CYCLIC: <span style="color:#fbbf24;">' + cyclicTotal + '</span></div>',
+    '</div>',
+    '<div style="color:#64748b;font-size:10px;margin-bottom:4px;">行をクリックで該当個体をインスペクタ表示（複数時は巡回）</div>',
+    '<div style="overflow-y:auto;flex:1;padding-right:2px;">',
+    rowsHtml || '<div style="color:#64748b;padding:12px;text-align:center;">現在、辞書に一致する既知分子はありません</div>',
+    '</div>'
+  ].join("");
+
+  panel.style.display = "flex";
+
+  const rescanBtn = document.getElementById("btn-scan-rescan");
+  if (rescanBtn) rescanBtn.addEventListener("click", (e) => { e.stopPropagation(); runBatchMoleculeScan(); });
+
+  const copyBtn = document.getElementById("btn-scan-copy");
+  if (copyBtn) {
+    copyBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (navigator.clipboard && batchScanState.lastReportText) {
+        navigator.clipboard.writeText(batchScanState.lastReportText);
+        copyBtn.textContent = "COPIED";
+        setTimeout(() => { copyBtn.textContent = "COPY"; }, 1200);
+      }
+    });
+  }
+
+  const closeBtn = document.getElementById("btn-scan-close");
+  if (closeBtn) closeBtn.addEventListener("click", (e) => { e.stopPropagation(); panel.style.display = "none"; });
+
+  const rowEls = panel.querySelectorAll(".batch-scan-row");
+  for (let i = 0; i < rowEls.length; i++) {
+    const rowEl = rowEls[i];
+    rowEl.addEventListener("mouseenter", () => { rowEl.style.background = "rgba(30, 41, 59, 0.85)"; });
+    rowEl.addEventListener("mouseleave", () => { rowEl.style.background = "transparent"; });
+    rowEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const targetSig = rowEl.getAttribute("data-sig");
+      if (targetSig) focusMoleculeBySignature(targetSig);
+    });
+  }
+}
+
+function loop() {
+  for (let s = 0; s < state.timeScale; s++) {
+    stepSimulation();
+  }
+  render();
+  renderSelectedMoleculeInspector();
+  requestAnimationFrame(loop);
+}
+// 6. UIイベント
+document.getElementById("btn-spawn-sym").addEventListener("click", () => {
+  createMolecule("SYMMETRIC", state.width * 0.5 + (Math.random() - 0.5) * 180, state.height * 0.65);
+});
+document.getElementById("btn-spawn-asym").addEventListener("click", () => {
+  createMolecule("ASYMMETRIC", state.width * 0.5 + (Math.random() - 0.5) * 180, state.height * 0.65);
+});
+document.getElementById("btn-spawn-soup").addEventListener("click", () => {
+  for (let i = 0; i < 10; i++) {
+    const mode = i < 3 ? "SYMMETRIC" : (i < 6 ? "ASYMMETRIC" : "RANDOM");
+    createMolecule(mode, 100 + Math.random() * (state.width - 200), 100 + Math.random() * (state.height - 200));
+  }
+});
+document.getElementById("btn-spawn-monomers").addEventListener("click", () => {
+  spawnMonomers(state.initCounts);
+});
+document.getElementById("btn-spawn-add").addEventListener("click", () => {
+  spawnMonomers(state.initCounts);
+});
+document.getElementById("btn-spawn-reset").addEventListener("click", () => {
+  state.molecules = [];
+  state.monomers = [];
+  state.photons = [];
+  state.pulses = [];
+  state.replications = 0;
+  state.simTicks = 0;
+  spawnMonomers(state.initCounts);
+  const modes = ["SYMMETRIC", "ASYMMETRIC", "RANDOM"];
+const minA = Math.max(2, Math.min(16, Math.floor(Number(state.initMolMinAtoms) || 3)));
+  const maxA = Math.max(minA, Math.min(16, Math.floor(Number(state.initMolMaxAtoms) || 7)));
+  for (let i = 0; i < state.initMoleculeCount; i++) {
+    const mode = "RANDOM";
+    const size = minA + Math.floor(Math.random() * (maxA - minA + 1));
+    const x = 100 + Math.random() * Math.max(100, state.width - 200);
+    const y = 100 + Math.random() * Math.max(100, state.height - 200);
+    createMolecule(mode, x, y, size);
+  }
+});
+function getElementBreakdown() {
+  const order = ["H", "C", "N", "O", "P", "S", "Mg", "Fe"];
+  const counts = { H: 0, C: 0, N: 0, O: 0, P: 0, S: 0, Mg: 0, Fe: 0 };
+  for (const m of state.monomers) {
+    if (counts[m.type] !== undefined) counts[m.type]++;
+  }
+  for (const mol of state.molecules) {
+    for (const a of mol.atoms) {
+      if (counts[a.type] !== undefined) counts[a.type]++;
+      if (a.slotAtom && counts[a.slotAtom.type] !== undefined) {
+        counts[a.slotAtom.type]++;
+      }
+    }
+  }
+  return order.map(k => `${k}:${counts[k]}`).join(" ");
+}
+
+function buildAIReport() {
+  const secTotal = Math.floor(state.simTicks / 60);  const hh = String(Math.floor(secTotal / 3600)).padStart(2, "0");
+  const mm = String(Math.floor((secTotal % 3600) / 60)).padStart(2, "0");
+  const ss = String(secTotal % 60).padStart(2, "0");
+
+  let trapped = 0, noFe = 0, torsionSum = 0, bondTotal = 0;
+  let symSpeed = 0, symCnt = 0, asymSpeed = 0, asymCnt = 0;
+  const lineageCounts = {};
+
+  for (const mol of state.molecules) {
+    let hasFe = false;
+    for (const a of mol.atoms) {
+      if (a.type === "Fe") hasFe = true;
+      if (a.slotAtom) trapped++;
+    }
+    if (!hasFe) noFe++;
+    for (const b of mol.bonds) {
+      torsionSum += Math.abs(b.torsion);
+      bondTotal++;
+    }
+    if (mol.isSymmetric) { symSpeed += mol.avgSpeed; symCnt++; }
+    else { asymSpeed += mol.avgSpeed; asymCnt++; }
+
+    const sig = mol.atoms.map(a => a.type).sort().join("");
+    lineageCounts[sig] = (lineageCounts[sig] || 0) + 1;
+  }
+
+  const topLineages = Object.entries(lineageCounts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([sig, cnt]) => `${sig}(x${cnt})`)
+    .join(", ") || "NONE";
+
+  const hist = state.history;
+  const peakMols = hist.length ? Math.max(...hist.map(d => d.mols)) : state.molecules.length;
+  const peakKicks = hist.length ? Math.max(...hist.map(d => d.kicks)) : state.kicksPerSec;
+  const peakTrapped = hist.length ? Math.max(...hist.map(d => d.trapped)) : trapped;
+  const avgTorsion = bondTotal > 0 ? (torsionSum / bondTotal).toFixed(2) : "0.00";
+
+  return [
+    "=== SCALE 04 // LIFE : AI STATUS REPORT ===",
+    `ELAPSED: ${hh}:${mm}:${ss} (Ticks: ${state.simTicks})`,
+    `ENV: Vent=${state.ventPower.toFixed(1)}, Temp=${state.temperature.toFixed(2)}, Drag=${state.drag.toFixed(3)}, Scale=${state.timeScale}x`,
+    `POP: Molecules=${state.molecules.length} (Peak:${peakMols}), Atoms=${state.molecules.reduce((s, m) => s + m.atoms.length, 0)}, Replications=${state.replications}`,
+    `RES: FreeMonomers=${state.monomers.length}, Trapped=${trapped} (Peak:${peakTrapped}), NoFeMutants=${noFe}`,
+    `ACT: Kicks/s=${state.kicksPerSec.toFixed(1)} (Peak:${peakKicks.toFixed(1)}), AvgTorsion=${avgTorsion}, Lineages=${Object.keys(lineageCounts).length}`,
+   `SPD: Sym=${symCnt ? (symSpeed / symCnt).toFixed(2) : "0.00"} (n=${symCnt}), Asym=${asymCnt ? (asymSpeed / asymCnt).toFixed(2) : "0.00"} (n=${asymCnt})`,
+   `ELEMENTS: ${getElementBreakdown()}`,
+    `TOP LINEAGES: ${topLineages}`,
+    ...(() => {
+      const cs = getComplexMoleculeSummary();
+      return [
+        `LARGEST TOP5: ${cs.largestLine}`,
+        `CHNO COMPLEX: ${cs.chnoLine}`
+      ];
+    })(),
+    "==========================================="
+  ].join("\n");
+}
+
+document.getElementById("btn-copy-report").addEventListener("click", async () => {
+  const report = buildAIReport();
+  const btn = document.getElementById("btn-copy-report");
+  try {
+    await navigator.clipboard.writeText(report);
+    const orig = btn.textContent;
+    btn.textContent = "[COPIED]";
+    setTimeout(() => { btn.textContent = orig; }, 1500);
+  } catch (e) {
+    window.prompt("以下のレポートをコピーしてください:", report);
+  }
+});document.getElementById("btn-clear").addEventListener("click", () => {
+  state.molecules = [];
+  state.monomers = [];
+  state.photons = [];
+  state.replications = 0;
+state.history = [];
+  state.simTicks = 0;
+  state.lastSampleTick = 0;
+  state.kickCountWindow = 0;
+  state.kicksPerSec = 0;
+});
+document.getElementById("slider-vent").addEventListener("input", e => {
+  state.ventPower = parseFloat(e.target.value);
+  document.getElementById("val-vent").textContent = state.ventPower.toFixed(1);
+});
+
+(() => {
+  const DEFAULT_POS_X = 0.48;
+  const DEFAULT_SPREAD = 0.22;
+  const DEFAULT_PULSE = 0.80;
+
+  const sxEl = document.getElementById("slider-source-x");
+  const sxVal = document.getElementById("val-source-x");
+  if (sxEl && sxVal) {
+    const applySx = (raw) => {
+      const v = Math.max(0.12, Math.min(0.88, parseFloat(raw) || DEFAULT_POS_X));
+      state.sourcePosX = v;
+      sxVal.textContent = v.toFixed(2);
+    };
+    sxEl.addEventListener("input", e => applySx(e.target.value));
+    applySx(sxEl.value);
+  }
+
+  const spEl = document.getElementById("slider-source-spread");
+  const spVal = document.getElementById("val-source-spread");
+  if (spEl && spVal) {
+    const applySp = (raw) => {
+      const v = Math.max(0.06, Math.min(0.55, parseFloat(raw) || DEFAULT_SPREAD));
+      state.sourceSpread = v;
+      spVal.textContent = v.toFixed(2);
+    };
+    spEl.addEventListener("input", e => applySp(e.target.value));
+    applySp(spEl.value);
+  }
+
+  const mpEl = document.getElementById("slider-magma-pulse");
+  const mpVal = document.getElementById("val-magma-pulse");
+  if (mpEl && mpVal) {
+    const applyMp = (raw) => {
+      const parsed = parseFloat(raw);
+      const v = Math.max(0.0, Math.min(2.0, Number.isFinite(parsed) ? parsed : DEFAULT_PULSE));
+      state.magmaPulse = v;
+      mpVal.textContent = v.toFixed(2);
+    };
+    mpEl.addEventListener("input", e => applyMp(e.target.value));
+    applyMp(mpEl.value);
+  }
+})();
+
+document.getElementById("slider-temp").addEventListener("input", e => {  state.temperature = parseFloat(e.target.value);
+  document.getElementById("val-temp").textContent = state.temperature.toFixed(2);
+});
+document.getElementById("slider-drag").addEventListener("input", e => {
+  state.drag = parseFloat(e.target.value);
+  document.getElementById("val-drag").textContent = state.drag.toFixed(3);
+});
+document.getElementById("slider-rebind").addEventListener("input", e => {
+  state.rebindRate = parseFloat(e.target.value);
+  document.getElementById("val-rebind").textContent = state.rebindRate.toFixed(2);
+});
+
+
+document.getElementById("slider-scale").addEventListener("input", e => {
+  state.timeScale = parseInt(e.target.value, 10);
+  document.getElementById("val-scale").textContent = state.timeScale === 0 ? "PAUSE" : `${state.timeScale}x`;
+});
+
+
+(() => {
+  const minEl = document.getElementById("spawn-mol-min");
+  const maxEl = document.getElementById("spawn-mol-max");
+  if (!minEl || !maxEl) return;
+  const syncMinMax = (writeBack = true) => {
+    if (!writeBack && (minEl.value === "" || maxEl.value === "")) return;
+    let minV = Math.max(2, Math.min(16, Math.floor(Number(minEl.value) || 2)));
+    let maxV = Math.max(minV, Math.min(16, Math.floor(Number(maxEl.value) || minV)));
+    state.initMolMinAtoms = minV;
+    state.initMolMaxAtoms = maxV;
+    if (writeBack) {
+      minEl.value = String(minV);
+      maxEl.value = String(maxV);
+    }
+  };
+  minEl.addEventListener("input", () => syncMinMax(false));
+  minEl.addEventListener("change", () => syncMinMax(true));
+  maxEl.addEventListener("input", () => syncMinMax(false));
+  maxEl.addEventListener("change", () => syncMinMax(true));
+  syncMinMax(true);
+})();
+
+
+(() => {
+  const molRange = document.getElementById("slider-mol-count");
+  const molNum = document.getElementById("num-mol-count");
+  if (!molRange || !molNum) return;
+  const syncMolCount = (raw, updateNumField = true) => {
+    const v = Math.max(0, Math.min(200, Math.floor(Number(raw) || 0)));
+    state.initMoleculeCount = v;
+    molRange.value = String(Math.min(30, v));
+    if (updateNumField) molNum.value = String(v);
+  };
+  molRange.addEventListener("input", () => syncMolCount(molRange.value, true));
+  molNum.addEventListener("input", () => {
+    if (molNum.value === "") return;
+    syncMolCount(molNum.value, false);
+  });
+  molNum.addEventListener("change", () => syncMolCount(molNum.value, true));
+  syncMolCount(molNum.value, true);
+})();
+
+
+(() => {
+  const rng = document.getElementById("slider-geyser-count");
+  const num = document.getElementById("num-geyser-count");
+  if (!rng || !num) return;
+  const applyCount = (raw, writeBack = true) => {
+    const v = Math.max(0, Math.min(8, Math.floor(Number(raw) || 0)));
+    state.geyserCount = v;
+    rng.value = String(v);
+    if (writeBack) num.value = String(v);
+  };
+  rng.addEventListener("input", () => applyCount(rng.value, true));
+  num.addEventListener("input", () => { if (num.value !== "") applyCount(num.value, false); });
+  num.addEventListener("change", () => applyCount(num.value, true));
+  applyCount(num.value, true);
+})();
+
+
+(() => {
+  const bRng = document.getElementById("slider-bond-strength");
+  const bNum = document.getElementById("num-bond-strength");
+  if (bRng && bNum) {
+    const applyBond = (raw, writeBack = true) => {
+      const v = Math.max(0.1, Math.min(10.0, parseFloat(raw) || 1.0));
+      state.bondStrengthScale = v;
+      bRng.value = String(Math.min(3.0, Math.max(0.2, v)));
+      if (writeBack) bNum.value = v.toFixed(1);
+    };
+    bRng.addEventListener("input", () => applyBond(bRng.value, true));
+    bNum.addEventListener("input", () => { if (bNum.value !== "") applyBond(bNum.value, false); });
+    bNum.addEventListener("change", () => applyBond(bNum.value, true));
+    applyBond(bNum.value, true);
+  }
+  const sRng = document.getElementById("slider-stretch-limit");
+  const sNum = document.getElementById("num-stretch-limit");
+  if (sRng && sNum) {
+    const applyStretch = (raw, writeBack = true) => {
+      const v = Math.max(1.1, Math.min(5.0, parseFloat(raw) || 1.65));
+      state.stretchBreakRatio = v;
+      sRng.value = String(Math.min(3.0, Math.max(1.2, v)));
+      if (writeBack) sNum.value = v.toFixed(2);
+    };
+    sRng.addEventListener("input", () => applyStretch(sRng.value, true));
+    sNum.addEventListener("input", () => { if (sNum.value !== "") applyStretch(sNum.value, false); });
+    sNum.addEventListener("change", () => applyStretch(sNum.value, true));
+    applyStretch(sNum.value, true);
+  }
+  const mRng = document.getElementById("slider-max-atoms");
+  const mNum = document.getElementById("num-max-atoms");
+  if (mRng && mNum) {
+    const applyMaxAtoms = (raw, writeBack = true) => {
+      const v = Math.max(2, Math.min(128, Math.floor(Number(raw) || 16)));
+      state.maxMolAtoms = v;
+      mRng.value = String(Math.min(64, Math.max(4, v)));
+      if (writeBack) mNum.value = String(v);
+    };
+    mRng.addEventListener("input", () => applyMaxAtoms(mRng.value, true));
+    mNum.addEventListener("input", () => { if (mNum.value !== "") applyMaxAtoms(mNum.value, false); });
+    mNum.addEventListener("change", () => applyMaxAtoms(mNum.value, true));
+    applyMaxAtoms(mNum.value, true);
+  }
+
+
+  // ドロワー・HUD開閉制御
+  const drawers = [
+    { btn: "btn-toggle-env", panel: "drawer-env" },
+    { btn: "btn-toggle-setup", panel: "drawer-setup" },
+    { btn: "btn-toggle-log", panel: "drawer-log" }
+  ];
+  drawers.forEach(item => {
+    const b = document.getElementById(item.btn);
+    const p = document.getElementById(item.panel);
+    if (!b || !p) return;
+    b.addEventListener("click", () => {
+      const willOpen = !p.classList.contains("open");
+      drawers.forEach(d => {
+        document.getElementById(d.panel)?.classList.remove("open");
+        document.getElementById(d.btn)?.classList.remove("active");
+      });
+      if (willOpen) {
+        p.classList.add("open");
+        b.classList.add("active");
+      }
+    });
+  });
+
+  const hudBtn = document.getElementById("btn-toggle-hud");
+  if (hudBtn) {
+    hudBtn.addEventListener("click", () => {
+      const hidden = document.getElementById("hud-telemetry")?.classList.toggle("hud-hidden");
+      document.getElementById("hud-scopes")?.classList.toggle("hud-hidden", hidden);
+      document.getElementById("hud-overlay")?.classList.toggle("hud-hidden", hidden);
+    hudBtn.textContent = hidden ? "[HUD: OFF]" : "[HUD: ON]";
+      hudBtn.classList.toggle("active", !hidden);
+    });
+  }
+
+  const coulombBtn = document.getElementById("btn-toggle-coulomb");
+  if (coulombBtn) {
+    coulombBtn.addEventListener("click", () => {
+      state.coulombEnabled = !state.coulombEnabled;
+      coulombBtn.textContent = state.coulombEnabled ? "[COULOMB: ON]" : "[COULOMB: OFF]";
+      coulombBtn.classList.toggle("active", state.coulombEnabled);
+    });
+  }
+})();
+
+
+// 顕微鏡カメラ操作（ホイールでズーム、ドラッグで移動、ダブルクリックでリセット）
+const ZOOM_IN_FACTOR = 1.12;
+const ZOOM_OUT_FACTOR = 0.89;
+const MAX_ZOOM = 4.0;
+const PRIMARY_MOUSE_BUTTON = 0;
+
+canvas.addEventListener("wheel", e => {
+  if (e.target !== canvas) return;
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? ZOOM_IN_FACTOR : ZOOM_OUT_FACTOR;
+  const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, state.camZoom * factor));
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left - canvas.width * 0.5;
+  const my = e.clientY - rect.top - canvas.height * 0.5;
+  const ratio = nextZoom / state.camZoom;
+  state.camPanX = mx - (mx - state.camPanX) * ratio;
+  state.camPanY = my - (my - state.camPanY) * ratio;
+  state.camZoom = nextZoom;
+}, { passive: false });
+
+canvas.addEventListener("mousedown", e => {
+  if (e.target !== canvas || e.button !== PRIMARY_MOUSE_BUTTON) return;
+  state.isDragging = true;
+  state.dragLastX = e.clientX;
+  state.dragLastY = e.clientY;
+});
+window.addEventListener("mousemove", e => {
+  if (!state.isDragging) return;
+  state.camPanX += e.clientX - state.dragLastX;
+  state.camPanY += e.clientY - state.dragLastY;
+  state.dragLastX = e.clientX;
+  state.dragLastY = e.clientY;
+});
+
+window.addEventListener("mouseup", () => {
+  state.isDragging = false;
+});
+
+canvas.addEventListener("dblclick", () => {
+  state.camZoom = DEFAULT_ZOOM;
+  state.camPanX = 0;
+  state.camPanY = 0;
+});
+
+// UIコントロール操作時に背後の反応槽（カメラ移動・分子掴み）へイベントが伝播するのを最優先で遮断
+(() => {
+  const INTERACTIVE_UI_SELECTOR = "input, button, select, textarea, label, .drawer-panel, #topbar";
+  const GUARD_EVENTS = ["mousedown", "pointerdown", "touchstart", "wheel"];
+
+  GUARD_EVENTS.forEach(eventName => {
+    window.addEventListener(eventName, e => {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest(INTERACTIVE_UI_SELECTOR)) {
+        state.isDragging = false;
+        e.stopPropagation();
+      }
+    }, true);
+  });
+})();
+
+// キャンバスクリックで局所的な励起光子パルスを落とす（カメラ座標逆変換・3D対応）
+canvas.addEventListener("click", e => {
+  const CLICK_PULSE_COUNT = 12;
+  const CLICK_PULSE_SPEED = 2.2;
+  const CLICK_PULSE_Z_SPREAD = 0.65;
+  const CLICK_PULSE_ENERGY = 0.75;
+  const CLICK_PULSE_LIFE = 75;
+
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+  const x = (sx - canvas.width * 0.5 - state.camPanX) / state.camZoom + state.width * 0.5;
+  const y = (sy - canvas.height * 0.5 - state.camPanY) / state.camZoom + state.height * 0.5;
+  state.pulses.push({ x, y, r: 6, alpha: 0.9 });
+  for (let i = 0; i < CLICK_PULSE_COUNT; i++) {
+    const a = (Math.PI * 2 * i) / CLICK_PULSE_COUNT;
+    state.photons.push({
+      x,
+      y,
+      z: 0,
+      vx: Math.cos(a) * CLICK_PULSE_SPEED,
+      vy: Math.sin(a) * CLICK_PULSE_SPEED,
+      vz: (Math.random() - 0.5) * CLICK_PULSE_SPEED * CLICK_PULSE_Z_SPREAD,
+      energy: CLICK_PULSE_ENERGY,
+      life: CLICK_PULSE_LIFE,
+      kind: "excite"
+    });
+  }
+});
+
+// 初期配置（対称分子2個・非対称スイマー3個）
+createMolecule("SYMMETRIC", state.width * 0.42, state.height * 0.70);
+createMolecule("SYMMETRIC", state.width * 0.58, state.height * 0.70);
+createMolecule("ASYMMETRIC", state.width * 0.35, state.height * 0.55);
+createMolecule("ASYMMETRIC", state.width * 0.50, state.height * 0.50);
+createMolecule("ASYMMETRIC", state.width * 0.65, state.height * 0.55);
+spawnMonomers(state.initCounts);
+
+// ======================================================================
+// 【開発・ビルド履歴ログデータ ＆ パネル生成】
+// ======================================================================
+const devLogs = [
+
+ {
+    tag: "SCALE 04 // LIFE",
+    date: "09/12/2026",
+    title: "",
+    details: [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "【次回実装予定】"
+    ]
+  },
+
+
+ {
+    tag: "SCALE 04 // LIFE",
+    date: "09/12/2026",
+    title: "「原因側の物理場」だけを構築して、あとは力学と化学結合のルールに委ねる構造",
+    details: [
+      "マクロな熱源からミクロな立体化学への一方向リンク",
+      "壁のない空間での「微小環境（ニッチ）」の自律分化",
+      "現象の「理由」を後から追跡できる観察の面白さ",
+      "全スライダーのチェック完了",
+      "ワイヤーフレーム実装",
+      "CHEMSIM1 が持っていた「499種の分子トポロジー辞書による自動同定」と「電子雲・非共有電子対の偏りを可視化する量子クラウド解析」が、CHEMSIM2 の「3D空間・ダブルロール熱対流・単一地下熱源・エネルギーパケットによる自発的創発」と直結",
+      "【次回実装予定】"
+    ]
+  },
+
+
+ {
+    tag: "SCALE 04 // LIFE",
+    date: "08/12/2026",
+    title: "噴出口（間欠泉）から出ているエネルギーの4つの作用",
+    details: [
+      "光子パケットの放出とキャッチ（エネルギー量子 p.energy）",
+      "Fe 原子への熱エネルギー供給と可変価数スイッチ（2 <-> 3）",
+      "上昇プルーム（plumeVy）と対流による物理的な押し上げ・揺さぶり",
+      "複製（剥離）の活性化障壁突破と、結合破断確率の上昇",
+      "",
+      "",
+      "【次回実装予定】"
+    ]
+  },
+
+
+
+  {
+    tag: "SCALE 04 // LIFE",
+    date: "07/12/2026",
+    title: "目的と設計思想",
+    details: [
+      "原点：「形」から生命の原型を見出す",
+      "「命令」ではなく「物理・化学法則」による創発",
+      "非ゲーム主義：純粋な「実験槽」としての観測",
+      "3部作の集大成としての技術的ゴール",
+      "",
+      "",
+      "【次回実装予定】"
+    ]
+  },
+
+
+
+
+
+  {
+    tag: "",
+    date: "2026-11-18",
+    title: "CHEMSIM_1.0が完成した。",
+    details: ["GitHubに公開"]
+  }
+];
+
+(function renderDevLogs() {
+  const LOG_PANEL_ID = "drawer-log";
+  const ENV_PANEL_ID = "drawer-env";
+  const LOG_LIST_ID = "dev-log-list";
+  const ENTRY_BORDER_STYLE = "2px solid #334155";
+
+  // 入れ子になっていた場合でも、正常動作する drawer-env と同じ親コンテナ直下へ自動移動
+  const logPanel = document.getElementById(LOG_PANEL_ID);
+  const envPanel = document.getElementById(ENV_PANEL_ID);
+  if (logPanel && envPanel && envPanel.parentElement && logPanel.parentElement !== envPanel.parentElement) {
+    envPanel.parentElement.appendChild(logPanel);
+  }
+
+  const box = document.getElementById(LOG_LIST_ID);
+  if (!box || !Array.isArray(devLogs)) return;
+  box.innerHTML = "";
+  devLogs.forEach(item => {
+    const entry = document.createElement("div");
+    entry.style.borderLeft = ENTRY_BORDER_STYLE;
+    entry.style.paddingLeft = "6px";
+
+    const tagHtml = item.tag
+      ? `<span style="color:#38bdf8; font-weight:bold; margin-right:4px;">[${item.tag}]</span>`
+      : "";
+    const dateHtml = item.date
+      ? `<span style="color:#94a3b8; font-size:10px;">${item.date}</span>`
+      : "";
+    const detailsHtml = (item.details || [])
+      .filter(d => String(d).trim() !== "")
+      .map(d => `<div style="color:#94a3b8; padding-left:6px;">- ${d}</div>`)
+      .join("");
+
+    entry.innerHTML = `
+      <div>${tagHtml}${dateHtml}</div>
+      <div style="color:#e2e8f0; font-weight:bold;">${item.title || ""}</div>
+      ${detailsHtml}
+    `;
+    box.appendChild(entry);
+  });
+})();
+
+loop();</script>
+</body>
+
+</html>
