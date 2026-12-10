@@ -236,11 +236,11 @@ input[type="range"],
 <div id="topbar">
   <span class="brand">CHEMISIM2</span>
 
-  <div class="bar-group">
+<div class="bar-group">
     <label for="slider-scale" style="color:var(--muted);">SCALE <span id="val-scale" style="color:var(--accent);font-weight:bold;">1x</span></label>
     <input type="range" id="slider-scale" min="0" max="20" step="1" value="1" style="width:90px;">
+    <button type="button" id="btn-stop">STOP</button>
   </div>
-
   <div class="bar-group">
     <button id="btn-spawn-monomers">+40 投入</button>
     <button id="btn-copy-report">[REPORT]</button>
@@ -260,6 +260,10 @@ input[type="range"],
     <button type="button" id="btn-preset-poly" title="3: 高密度400粒・巨大ポリマー合成">[3:POLY]</button>
     <button type="button" id="btn-preset-gas" title="4: 原始ガス小分子（H2O/CO2/NH3/CH4/H2S）からの化学進化">[4:GAS]</button>
     <button type="button" id="btn-preset-nofe" title="5: 金属なし・純有機スープ（対照実験）">[5:NO-Fe]</button>
+    <button type="button" id="btn-preset-mineral" title="6: ケイ酸塩・粘土鉱物・ホウ酸塩ワールド（Si/Al/B/Ca/Mg）">[6:MINERAL]</button>
+    <button type="button" id="btn-preset-zn" title="7: 亜鉛ワールド・光触媒＆原始酵素ネットワーク（Zn/S/Fe/CHNO）">[7:ZN-WORLD]</button>
+    <button type="button" id="btn-preset-halogen" title="8: ハロゲン・無機塩・ハロゲン化銀ワールド（F/Cl/Br/I/Na/K/Ag）">[8:HALOGEN]</button>
+    <button type="button" id="btn-preset-all21" title="9: 全21元素カオススープ（全元素同時投入・最大多様性）">[9:ALL-21]</button>
   </div>
 </div>
 <div id="stage-wrap">
@@ -395,16 +399,29 @@ input[type="range"],
 
 <script src="molecules_db.js"></script>
 <script>
-// 1. 原始地球の最小元素セット (CHEMSIM資産ベース)
+// 1. 拡張21元素セット (原始地球8元素 + CHEMSIM1拡張13元素)
 const ELEMENTS = {
-  H:  { name: "Hydrogen",   valence: 1, mass: 1.0,  r: 5,  color: "#e2e8f0" },
-  C:  { name: "Carbon",     valence: 4, mass: 2.4,  r: 8,  color: "#64748b" },
-  N:  { name: "Nitrogen",   valence: 3, mass: 2.6,  r: 8,  color: "#38bdf8" },
-  O:  { name: "Oxygen",     valence: 2, mass: 2.8,  r: 7,  color: "#f87171" },
-  P:  { name: "Phosphorus", valence: 3, mass: 3.5,  r: 9,  color: "#fb923c" },
-  S:  { name: "Sulfur",     valence: 2, mass: 3.6,  r: 9,  color: "#facc15" },
-  Fe: { name: "Iron",       valence: 2, mass: 5.0,  r: 10, color: "#a855f7", variableValence: [2, 3] },
-  Mg: { name: "Magnesium",  valence: 2, mass: 3.2,  r: 8,  color: "#34d399" }
+  H:  { name: "Hydrogen",   valence: 1, mass: 1.0,  r: 5,  color: "#e2e8f0", en: 2.20, bondScale: 1.00 },
+  Li: { name: "Lithium",    valence: 1, mass: 2.2,  r: 7,  color: "#f472b6", en: 0.98, bondScale: 0.40 },
+  B:  { name: "Boron",      valence: 3, mass: 2.3,  r: 7,  color: "#fda4af", en: 2.04, bondScale: 1.05 },
+  C:  { name: "Carbon",     valence: 4, mass: 2.4,  r: 8,  color: "#64748b", en: 2.55, bondScale: 1.00 },
+  N:  { name: "Nitrogen",   valence: 3, mass: 2.6,  r: 8,  color: "#38bdf8", en: 3.04, bondScale: 1.00 },
+  O:  { name: "Oxygen",     valence: 2, mass: 2.8,  r: 7,  color: "#f87171", en: 3.44, bondScale: 1.00 },
+  F:  { name: "Fluorine",   valence: 1, mass: 2.9,  r: 6,  color: "#a3e635", en: 3.98, bondScale: 1.15 },
+  Na: { name: "Sodium",     valence: 1, mass: 3.1,  r: 9,  color: "#818cf8", en: 0.93, bondScale: 0.38 },
+  Mg: { name: "Magnesium",  valence: 2, mass: 3.2,  r: 8,  color: "#34d399", en: 1.31, bondScale: 0.85 },
+  Al: { name: "Aluminum",   valence: 3, mass: 3.3,  r: 9,  color: "#cbd5e1", en: 1.61, bondScale: 0.90 },
+  Si: { name: "Silicon",    valence: 4, mass: 3.4,  r: 9,  color: "#d97706", en: 1.90, bondScale: 1.18 },
+  P:  { name: "Phosphorus", valence: 3, mass: 3.5,  r: 9,  color: "#fb923c", en: 2.19, bondScale: 1.00 },
+  S:  { name: "Sulfur",     valence: 2, mass: 3.6,  r: 9,  color: "#facc15", en: 2.58, bondScale: 1.00 },
+  Cl: { name: "Chlorine",   valence: 1, mass: 3.8,  r: 8,  color: "#4ade80", en: 3.16, bondScale: 0.95 },
+  K:  { name: "Potassium",  valence: 1, mass: 4.0,  r: 11, color: "#c084fc", en: 0.82, bondScale: 0.35 },
+  Ca: { name: "Calcium",    valence: 2, mass: 4.1,  r: 10, color: "#2dd4bf", en: 1.00, bondScale: 0.55 },
+  Fe: { name: "Iron",       valence: 2, mass: 5.0,  r: 10, color: "#a855f7", en: 1.83, bondScale: 0.90, variableValence: [2, 3] },
+  Zn: { name: "Zinc",       valence: 2, mass: 5.3,  r: 9,  color: "#60a5fa", en: 1.65, bondScale: 0.78 },
+  Br: { name: "Bromine",    valence: 1, mass: 5.8,  r: 9,  color: "#b91c1c", en: 2.96, bondScale: 0.85 },
+  Ag: { name: "Silver",     valence: 1, mass: 6.5,  r: 10, color: "#e5e7eb", en: 1.93, bondScale: 0.45 },
+  I:  { name: "Iodine",     valence: 1, mass: 7.0,  r: 11, color: "#7e22ce", en: 2.66, bondScale: 0.75 }
 };
 
 // 2. シミュレーション状態
@@ -423,7 +440,7 @@ bondStrengthScale: 1.0,
   coulombEnabled: true,  temperature: 0.35,
   drag: 0.96,
 rebindRate: 0.04,
-  initCounts: {
+initCounts: {
     H: 20,
     C: 15,
     N: 10,
@@ -431,7 +448,20 @@ rebindRate: 0.04,
     P: 8,
     S: 8,
     Mg: 8,
-    Fe: 9
+    Fe: 9,
+    Li: 0,
+    B: 0,
+    F: 0,
+    Na: 0,
+    Al: 0,
+    Si: 0,
+    Cl: 0,
+    K: 0,
+    Ca: 0,
+    Zn: 0,
+    Br: 0,
+    Ag: 0,
+    I: 0
   },
   initMoleculeCount: 6,
   initMolMinAtoms: 3,
@@ -538,26 +568,54 @@ function createMolecule(templateName, cx, cy, targetAtoms = null) {
     bonds.push(makeBond(2, 3, 26, -0.35));
     bonds.push(makeBond(0, 4, 27, 0.50));
     bonds.push(makeBond(3, 5, 19, 0.20));
- } else {
-    // ランダム原始分子 (対称・非対称を自動生成)
+
+
+} else {
+    // ランダム原始分子 (initCounts比率および各原子の最大価数ルールを厳守して生成)
+    const MIN_RANDOM_ATOMS = 2;
+    const MAX_RANDOM_ATOMS = 16;
+    const MAX_ELEMENT_WEIGHT = 20;
+    const BASE_BOND_DIST = 22;
+    const JITTER_BOND_DIST = 8;
+
     const count = (typeof targetAtoms === "number" && Number.isFinite(targetAtoms))
-      ? Math.max(2, Math.min(16, Math.floor(targetAtoms)))
+      ? Math.max(MIN_RANDOM_ATOMS, Math.min(MAX_RANDOM_ATOMS, Math.floor(targetAtoms)))
       : (4 + Math.floor(Math.random() * 4));
-    const pool = ["C", "N", "O", "S", "P", "Mg", "H"];
-    atoms.push(makeAtom("Fe", cx, cy));
+    const activeEntries = Object.entries(ELEMENTS).filter(([sym]) => (state.initCounts[sym] ?? 0) > 0);
+    const sourceEntries = activeEntries.length > 0 ? activeEntries : Object.entries(ELEMENTS);
+    const weightedPool = [];
+    sourceEntries.forEach(([sym]) => {
+      const weight = Math.max(1, Math.min(MAX_ELEMENT_WEIGHT, state.initCounts[sym] ?? 1));
+      for (let w = 0; w < weight; w++) weightedPool.push(sym);
+    });
+    const coreCandidates = weightedPool.filter((sym) => (ELEMENTS[sym]?.valence ?? 1) >= 2);
+    const corePool = coreCandidates.length > 0 ? coreCandidates : weightedPool;
+    const coreType = corePool[Math.floor(Math.random() * corePool.length)];
+    atoms.push(makeAtom(coreType, cx, cy));
+    const bondCounts = [0];
+
     for (let i = 1; i < count; i++) {
-      const parentIdx = Math.floor(Math.random() * i);
+      const availableParents = [];
+      for (let idx = 0; idx < atoms.length; idx++) {
+        const maxValence = ELEMENTS[atoms[idx].type]?.valence ?? 1;
+        if (bondCounts[idx] < maxValence) availableParents.push(idx);
+      }
+      if (availableParents.length === 0) break;
+
+      const parentIdx = availableParents[Math.floor(Math.random() * availableParents.length)];
       const p = atoms[parentIdx];
       const a = Math.random() * Math.PI * 2;
-      const dist = 22 + Math.random() * 8;
-      const type = pool[Math.floor(Math.random() * pool.length)];
+      const dist = BASE_BOND_DIST + Math.random() * JITTER_BOND_DIST;
+      const type = weightedPool[Math.floor(Math.random() * weightedPool.length)];
+      const newIdx = atoms.length;
       atoms.push(makeAtom(type, p.x + Math.cos(a) * dist, p.y + Math.sin(a) * dist));
+      bondCounts[parentIdx] += 1;
+      bondCounts.push(1);
       const torsion = (Math.random() - 0.5) * 1.4;
-      bonds.push(makeBond(parentIdx, i, dist, torsion));
+      bonds.push(makeBond(parentIdx, newIdx, dist, torsion));
     }
     isSymmetric = false;
   }
-
  state.molecules.push({
     id: state.nextMolId++,
     atoms,
@@ -586,7 +644,7 @@ function makeAtom(type, x, y) {
 }
 
 function spawnMonomers(input) {
-  const pool = ["Fe", "C", "N", "O", "S", "H", "P", "Mg"];
+  const pool = Object.keys(ELEMENTS);
   const items = [];
   if (input && typeof input === "object") {
     for (const type of pool) {
@@ -594,11 +652,14 @@ function spawnMonomers(input) {
       for (let k = 0; k < n; k++) items.push(type);
     }
   } else {
+    const activePool = pool.filter((sym) => (state.initCounts[sym] ?? 0) > 0);
+    const targetPool = activePool.length > 0 ? activePool : pool;
     const count = Math.max(0, Math.floor(Number(input) || 0));
     for (let i = 0; i < count; i++) {
-      items.push(pool[Math.floor(Math.random() * pool.length)]);
+      items.push(targetPool[Math.floor(Math.random() * targetPool.length)]);
     }
   }
+
   for (const type of items) {
     const a = makeAtom(
       type,
@@ -620,122 +681,163 @@ function makeBond(a, b, restLen, torsion) {
   };
 }
 
-// 元素ペアごとの化学的結合強度（大きいほど熱・張力に対して切れにくい）
+// 元素ペアごとの化学的結合強度（辞書順キー＋ELEMENTSのbondScaleに基づくイオン性補正）
+const METAL_ELEMENTS = new Set(["Li", "Na", "Mg", "Al", "K", "Ca", "Fe", "Zn", "Ag"]);
+
 function getBondStrength(typeA, typeB) {
   const key = typeA < typeB ? `${typeA}-${typeB}` : `${typeB}-${typeA}`;
   const table = {
-    "C-C": 1.60, "C-N": 1.50, "C-O": 1.55, "N-N": 1.45,
-    "C-H": 1.35, "H-O": 1.40, "H-N": 1.30, "H-H": 1.30,
-    "C-S": 1.10, "C-P": 1.05, "O-P": 1.00, "H-S": 1.05,
-    "Fe-S": 0.85, "O-S": 0.90, "N-O": 0.90,
-    "S-S": 0.72, "O-O": 0.65, "P-P": 0.68
+    "O-Si": 1.65, "C-C": 1.60, "C-F": 1.55, "C-O": 1.55, "C-N": 1.50, "F-H": 1.50,
+    "B-O": 1.45, "N-N": 1.45, "H-O": 1.40, "C-H": 1.35, "Al-O": 1.30, "H-N": 1.30, "H-H": 1.30,
+    "Cl-H": 1.20, "C-Cl": 1.15, "B-H": 1.10, "C-S": 1.10, "Br-H": 1.05, "C-P": 1.05, "H-S": 1.05,
+    "H-Si": 1.00, "O-P": 1.00, "Br-C": 0.95, "S-Zn": 0.95, "Si-Si": 0.95,
+    "H-I": 0.90, "N-O": 0.90, "O-S": 0.90, "Fe-S": 0.85, "O-Zn": 0.85, "C-I": 0.80,
+    "Ag-I": 0.78, "Ag-Br": 0.75, "Ag-Cl": 0.72, "S-S": 0.72, "Ca-O": 0.70, "P-P": 0.68,
+    "F-Li": 0.65, "O-O": 0.65, "C-Ca": 0.60, "Cl-Na": 0.55, "Cl-K": 0.50
   };
   if (table[key] !== undefined) return table[key];
-if (typeA === "Fe" || typeB === "Fe" || typeA === "Mg" || typeB === "Mg") return 0.65;
-  return 1.0;
+
+  const scaleA = ELEMENTS[typeA]?.bondScale ?? 1.0;
+  const scaleB = ELEMENTS[typeB]?.bondScale ?? 1.0;
+  if (METAL_ELEMENTS.has(typeA) && METAL_ELEMENTS.has(typeB)) {
+    return Number(Math.min(0.45, 0.5 * scaleA * scaleB).toFixed(2));
+  }
+  return Number(Math.sqrt(scaleA * scaleB).toFixed(2));
 }
 
-// 元素ごとの簡易電荷傾向（プラス：金属・水素、中性：炭素、マイナス：酸素・リン・硫黄・窒素）
+// 元素ごとの簡易電荷傾向（プラス：金属・半金属・水素、中性：炭素、マイナス：ハロゲン・酸素・リン・硫黄・窒素）
 function getElementCharge(type) {
   const charges = {
-    Fe: 1.0,
-    Mg: 0.9,
+    K: 1.15,
+    Na: 1.10,
+    Li: 1.05,
+    Fe: 1.00,
+    Ca: 0.95,
+    Mg: 0.90,
+    Al: 0.85,
+    Zn: 0.80,
+    Ag: 0.75,
+    Si: 0.25,
+    B: 0.20,
     H: 0.15,
-    C: 0.0,
+    C: 0.00,
     N: -0.25,
-    S: -0.4,
-    P: -0.5,
-    O: -0.6
+    S: -0.40,
+    I: -0.45,
+    P: -0.50,
+    Br: -0.55,
+    O: -0.60,
+    Cl: -0.65,
+    F: -0.75
   };
   return charges[type] ?? 0.0;
 }
 
+// 3D空間（X・Y・Z）へ完全ランダムに熱源を分散配置するモデル
+const GEYSER_RANDOM_3D_CONFIG = {
+  maxGeysers: 8,
+  defaultWorldDepth: 260,
+  minHalfDepth: 5,
+  marginRatioX: 0.00,
+  baseBottomOffsetPx: 4,
+  undulationAmplitudePx: 48,
+  chimneyJitterPx: 16,
+  ridgeFreqX: 2.4,
+  ridgeFreqZ: 1.6,
+  spreadRatioZ: 0.95,  minAperture: 0.40,
+  apertureSpan: 1.05,
+  magmaMasterPeriod: 780,
+  magmaHarmonicPeriod: 310,
+  ventLocalMinPeriod: 290,
+  ventLocalPeriodSpan: 410,
+  minConduitActivity: 0.14,
+  defaultMagmaPulse: 0.80
+};
 
-// 単一地下熱源から不規則な位置・開口サイズの噴出孔群へエネルギーを分配するモデル
 function getGeysers(tick) {
-  const MAX_GEYSERS = 8;
-  const DEFAULT_WORLD_DEPTH = 260;
-  const MIN_HALF_DEPTH = 5;
-  const DEFAULT_SOURCE_X = 0.48;
-  const DEFAULT_SOURCE_SPREAD = 0.22;
-  const DEFAULT_MAGMA_PULSE = 0.80;
-  const Z_SPREAD_RATIO = 0.62;
-  const BASE_Y_OFFSET = 12;
-  const Y_JITTER_SPAN = 14;
-  const MIN_APERTURE = 0.40;
-  const APERTURE_SPAN = 1.05;
-  const MAGMA_MASTER_PERIOD = 780;
-  const MAGMA_HARMONIC_PERIOD = 310;
-  const VENT_LOCAL_MIN_PERIOD = 290;
-  const VENT_LOCAL_PERIOD_SPAN = 410;
-  const MIN_CONDUIT_ACTIVITY = 0.14;
-  const HASH_A = 12.9898;
-  const HASH_B = 78.233;
-  const HASH_C = 43758.5453;
+  const cfg = GEYSER_RANDOM_3D_CONFIG;
+  const count = Math.max(0, Math.min(cfg.maxGeysers, Math.floor(Number(state.geyserCount) || 0)));
+  if (count === 0) {
+    state._randomGeysers = [];
+    return [];
+  }
 
-  const count = Math.max(0, Math.min(MAX_GEYSERS, Math.floor(Number(state.geyserCount) || 0)));
-  if (count === 0) return [];
-  const halfDepth = Math.max(MIN_HALF_DEPTH, (state.worldDepth ?? DEFAULT_WORLD_DEPTH) * 0.5);
-  const sourceX = state.sourcePosX ?? DEFAULT_SOURCE_X;
-  const sourceSpread = state.sourceSpread ?? DEFAULT_SOURCE_SPREAD;
-  const magmaPulse = state.magmaPulse ?? DEFAULT_MAGMA_PULSE;
   const seedOffset = Number(state.worldSeed) || 0;
+  const isReset = typeof state._lastGeyserTick === "number" && tick < state._lastGeyserTick;
+  state._lastGeyserTick = tick;
 
-  const hash01 = (idx, salt) => {
-    const raw = Math.sin((idx + 1) * HASH_A + salt * HASH_B + seedOffset) * HASH_C;
-    return raw - Math.floor(raw);
-  };
+  const needRegen =
+    !Array.isArray(state._randomGeysers) ||
+    state._randomGeysers.length !== count ||
+    state._randomGeysersSeed !== seedOffset ||
+    isReset;
 
-  // 単一地下熱源全体の呼吸波（大元の圧力変動）
-  const masterPhase = (2 * Math.PI * tick) / MAGMA_MASTER_PERIOD;
-  const harmonicPhase = (2 * Math.PI * tick) / MAGMA_HARMONIC_PERIOD + 0.9;
+if (needRegen) {
+    const spanX = Math.max(0.01, 1.0 - cfg.marginRatioX * 2);
+    const terrainPhaseX = Math.random() * Math.PI * 2;
+    const terrainPhaseZ = Math.random() * Math.PI * 2;
+    const generated = [];
+    for (let i = 0; i < count; i++) {
+      const xRatio = cfg.marginRatioX + Math.random() * spanX;
+      const zRatio = (Math.random() * 2 - 1) * cfg.spreadRatioZ;
+      const ridgeWave =
+        0.5 +
+        0.35 * Math.sin(xRatio * Math.PI * cfg.ridgeFreqX + terrainPhaseX) +
+        0.15 * Math.cos(zRatio * Math.PI * cfg.ridgeFreqZ + terrainPhaseZ);
+      const elevationPx =
+        cfg.baseBottomOffsetPx +
+        ridgeWave * cfg.undulationAmplitudePx +
+        Math.random() * cfg.chimneyJitterPx;
+
+      generated.push({
+        xRatio,
+        zRatio,
+        elevationPx,
+        aperture: cfg.minAperture + Math.random() * cfg.apertureSpan,
+        localPeriod: cfg.ventLocalMinPeriod + Math.floor(Math.random() * cfg.ventLocalPeriodSpan),
+        localPhase: Math.random() * Math.PI * 2
+      });
+    }
+    state._randomGeysers = generated;
+    state._randomGeysersSeed = seedOffset;
+  }
+
+  const halfDepth = Math.max(cfg.minHalfDepth, (state.worldDepth ?? cfg.defaultWorldDepth) * 0.5);
+  const magmaPulse = state.magmaPulse ?? cfg.defaultMagmaPulse;
+
+  const masterPhase = (2 * Math.PI * tick) / cfg.magmaMasterPeriod;
+  const harmonicPhase = (2 * Math.PI * tick) / cfg.magmaHarmonicPeriod + 0.9;
   const magmaWave = 0.5 + 0.35 * Math.sin(masterPhase) + 0.15 * Math.sin(harmonicPhase);
   const reservoirPressure = Math.max(0.15, 1.0 + magmaPulse * (magmaWave - 0.45) * 1.15);
 
   const vents = [];
   for (let i = 0; i < count; i++) {
-    // 重なりを許容する不規則な相対オフセット（-1.0 〜 +1.0）
-    const relX = (hash01(i, 1) + hash01(i, 2) - 1.0);
-    const relZ = (hash01(i, 3) + hash01(i, 4) - 1.0);
-    const xRatio = Math.max(0.06, Math.min(0.94, sourceX + sourceSpread * relX));
-    const zRatio = relZ;
-    const yOffset = BASE_Y_OFFSET + hash01(i, 5) * Y_JITTER_SPAN;
-
-    // 噴出孔ごとの開口サイズ（小さいほど狭い割れ目、大きいほど広い開口部）
-    const aperture = MIN_APERTURE + hash01(i, 6) * APERTURE_SPAN;
-    const localPeriod = VENT_LOCAL_MIN_PERIOD + Math.floor(hash01(i, 7) * VENT_LOCAL_PERIOD_SPAN);
-    const localPhase = hash01(i, 8) * Math.PI * 2;
-
-    // 熱源中心からの距離減衰（中心に近いほど強い熱供給を受ける）
-    const radialNorm = Math.hypot(relX, relZ * 0.75);
-    const proximityGain = Math.exp(-0.85 * radialNorm * radialNorm);
-
-    // 狭い割れ目ほどシャープな間欠性、広い開口ほど連続的な穏やかさを持つ
-    const sharpness = 1.4 + (1.6 - aperture) * 1.1;
-    const localTheta = (2 * Math.PI * tick) / localPeriod + localPhase;
+    const g = state._randomGeysers[i];
+    const sharpness = 1.4 + (1.6 - g.aperture) * 1.1;
+    const localTheta = (2 * Math.PI * tick) / g.localPeriod + g.localPhase;
     const localPulse = Math.pow(0.5 + 0.5 * Math.sin(localTheta), sharpness);
-    const activity = Math.min(1.0, MIN_CONDUIT_ACTIVITY + (1.0 - MIN_CONDUIT_ACTIVITY) * localPulse * reservoirPressure);
+    const activity = Math.min(1.0, cfg.minConduitActivity + (1.0 - cfg.minConduitActivity) * localPulse * reservoirPressure);
 
-    // 出力は熱源接近度と開口面積、および溜まり圧力で決定
-    const fluxScale = (0.45 + 0.85 * proximityGain) * (0.65 + 0.45 * aperture);
+    const fluxScale = 0.65 + 0.55 * g.aperture;
     const power = state.ventPower * fluxScale * activity * reservoirPressure;
 
-    // 高エネルギー励起パケット比率（狭い割れ目 × 高圧力 × 熱源中心付近ほど高い）
-    const narrowness = Math.max(0, Math.min(1, (1.5 - aperture) / 1.1));
-    const excitability = Math.max(0, Math.min(1, (0.25 + 0.75 * narrowness) * proximityGain * activity * (0.4 + 0.6 * magmaPulse)));
+    const narrowness = Math.max(0, Math.min(1, (1.5 - g.aperture) / 1.1));
+    const excitability = Math.max(0, Math.min(1, (0.30 + 0.70 * narrowness) * activity * (0.4 + 0.6 * magmaPulse)));
 
     vents.push({
-      x: state.width * xRatio,
-      y: state.height - yOffset,
-      z: halfDepth * Z_SPREAD_RATIO * zRatio,
+      x: state.width * g.xRatio,
+      y: state.height - g.elevationPx,
+      z: halfDepth * g.zRatio,
       power,
       activity,
-      aperture,
+      aperture: g.aperture,
       excitability
     });
   }
   return vents;
 }
+
+
 // 4. 物理・エネルギー循環ステップ（空間グリッド高速化版：5000オブジェクト対応）
 const GRID_CELL_SIZE = 65;
 const _grid = {
@@ -791,11 +893,17 @@ function getGridCellIndex(x, y) {
   return cy * _grid.cols + cx;
 }
 
+const NON_SHIFTABLE_ELEMENTS = new Set(["Li", "Na", "K", "F"]);
+const PHOTO_CATALYST_ELEMENTS = new Set(["Zn", "Ag"]);
+
 function getEffectiveValence(atom) {
   if (!atom) return 0;
   const spec = ELEMENTS[atom.type];
   if (!spec) return 0;
- if (atom.type === "Fe") {
+  if (NON_SHIFTABLE_ELEMENTS.has(atom.type) || PHOTO_CATALYST_ELEMENTS.has(atom.type)) {
+    return spec.valence || 0;
+  }
+  if (atom.type === "Fe") {
     const canShift = state.valenceShiftMap ? state.valenceShiftMap.Fe : true;
     const base = (atom.valenceState === 3) ? 3 : 2;
     const shifted = canShift && (atom.valenceShiftTimer > 0 || atom.excitedTimer > 0);
@@ -805,63 +913,148 @@ function getEffectiveValence(atom) {
   const bonus = (atom.valenceShiftTimer > 0) ? 1 : 0;
   return base + bonus;
 }
+const buildPresetCounts = (overrides) => {
+  const base = {};
+  Object.keys(ELEMENTS).forEach((sym) => { base[sym] = 0; });
+  return Object.assign(base, overrides);
+};
+
+const buildPresetVs = (overrides) => {
+  const base = {};
+  Object.keys(ELEMENTS).forEach((sym) => { base[sym] = false; });
+  return Object.assign(base, overrides);
+};
 
 const SIM_PRESETS = [
   {
     btnId: "btn-preset-fes",
     label: "[1:Fe-S]",
     title: "1: 熱水噴出孔・鉄硫黄ワールド（標準バランス）",
-    counts: { H: 35, C: 25, N: 15, O: 20, P: 10, S: 20, Mg: 10, Fe: 20 },
-    vs: { H: false, C: false, N: false, O: false, P: false, S: false, Mg: false, Fe: true },
+    counts: buildPresetCounts({ H: 35, C: 25, N: 15, O: 20, P: 10, S: 20, Mg: 10, Fe: 20 }),
+    vs: buildPresetVs({ Fe: true }),
     geyserCount: 4, ventPower: 1.0, temperature: 0.35, maxMolAtoms: 24, initMols: 6
   },
   {
     btnId: "btn-preset-chno",
     label: "[2:CHNO]",
     title: "2: 原始スープ・アミノ酸探索（CHNO有機骨格特化）",
-    counts: { H: 60, C: 40, N: 25, O: 30, P: 8, S: 8, Mg: 4, Fe: 6 },
-    vs: { H: false, C: false, N: true, O: true, P: false, S: false, Mg: false, Fe: true },
+    counts: buildPresetCounts({ H: 60, C: 40, N: 25, O: 30, P: 8, S: 8, Mg: 4, Fe: 6 }),
+    vs: buildPresetVs({ N: true, O: true, Fe: true }),
     geyserCount: 3, ventPower: 0.9, temperature: 0.32, maxMolAtoms: 32, initMols: 4
   },
   {
     btnId: "btn-preset-poly",
     label: "[3:POLY]",
     title: "3: 高密度400粒・巨大鎖状分子合成",
-    counts: { H: 110, C: 95, N: 55, O: 60, P: 25, S: 25, Mg: 15, Fe: 15 },
-    vs: { H: false, C: true, N: true, O: false, P: false, S: false, Mg: false, Fe: true },
+    counts: buildPresetCounts({ H: 110, C: 95, N: 55, O: 60, P: 25, S: 25, Mg: 15, Fe: 15 }),
+    vs: buildPresetVs({ C: true, N: true, Fe: true }),
     geyserCount: 4, ventPower: 0.8, temperature: 0.26, maxMolAtoms: 64, initMols: 8
   },
   {
     btnId: "btn-preset-gas",
     label: "[4:GAS]",
     title: "4: H2O/CO2/NH3/CH4/H2S小分子からの化学進化",
-    counts: { H: 20, C: 10, N: 10, O: 10, P: 6, S: 6, Mg: 6, Fe: 8 },
-    vs: { H: false, C: false, N: false, O: true, P: false, S: true, Mg: false, Fe: true },
+    counts: buildPresetCounts({ H: 20, C: 10, N: 10, O: 10, P: 6, S: 6, Mg: 6, Fe: 8 }),
+    vs: buildPresetVs({ O: true, S: true, Fe: true }),
     geyserCount: 5, ventPower: 1.3, temperature: 0.42, maxMolAtoms: 32, initMols: 0, gasMols: 25
   },
   {
     btnId: "btn-preset-nofe",
     label: "[5:NO-Fe]",
     title: "5: 金属なし・純有機スープ対照実験",
-    counts: { H: 55, C: 40, N: 25, O: 30, P: 15, S: 15, Mg: 0, Fe: 0 },
-    vs: { H: false, C: false, N: true, O: true, P: false, S: true, Mg: false, Fe: false },
+    counts: buildPresetCounts({ H: 55, C: 40, N: 25, O: 30, P: 15, S: 15, Mg: 0, Fe: 0 }),
+    vs: buildPresetVs({ N: true, O: true, S: true }),
     geyserCount: 4, ventPower: 1.0, temperature: 0.34, maxMolAtoms: 32, initMols: 0
+  },
+ {
+    btnId: "btn-preset-mineral",
+    label: "[6:MINERAL]",
+    title: "6: ケイ酸塩・粘土鉱物・ホウ酸塩ワールド（深部熱水5配位Si中間体対応）",
+    counts: buildPresetCounts({ H: 30, O: 50, Si: 22, Al: 12, B: 10, Mg: 10, Ca: 10, Fe: 8 }),
+    vs: buildPresetVs({ Si: true, Fe: true }),
+    geyserCount: 4, ventPower: 1.1, temperature: 0.38, maxMolAtoms: 36, initMols: 6
+  },
+  {
+    btnId: "btn-preset-zn",
+    label: "[7:ZN-WORLD]",
+    title: "7: 亜鉛ワールド・光触媒Zn＆リン酸化ネットワーク（Zn/P/S/Fe/CHNO）",
+    counts: buildPresetCounts({ H: 45, C: 30, N: 18, O: 24, P: 12, S: 22, Mg: 8, Fe: 10, Zn: 18 }),
+    vs: buildPresetVs({ Zn: true, P: true, N: true, O: true, Fe: true }),
+    geyserCount: 4, ventPower: 1.0, temperature: 0.34, maxMolAtoms: 32, initMols: 5
+  },
+  {
+    btnId: "btn-preset-halogen",
+    label: "[8:HALOGEN]",
+    title: "8: ハロゲン・無機塩・感光性ハロゲン化銀ワールド（Ag光励起触媒対応）",
+    counts: buildPresetCounts({ H: 35, C: 25, N: 10, O: 15, F: 10, Cl: 16, Br: 10, I: 8, Li: 6, Na: 14, K: 10, Ca: 8, Ag: 10 }),
+    vs: buildPresetVs({ Ag: true }),
+    geyserCount: 5, ventPower: 1.05, temperature: 0.36, maxMolAtoms: 24, initMols: 4
+  },
+  {
+    btnId: "btn-preset-all21",
+    label: "[9:ALL-21]",
+    title: "9: 全21元素カオススープ（全元素同時投入・Fe/Zn触媒アクティブ）",
+    counts: buildPresetCounts({
+      H: 50, C: 35, N: 20, O: 30, P: 12, S: 15, Mg: 10, Fe: 12,
+      Si: 12, Al: 8, B: 8, Ca: 8, Zn: 8,
+      F: 6, Cl: 10, Br: 6, I: 5, Li: 5, Na: 8, K: 6, Ag: 6
+    }),
+    vs: buildPresetVs({ Zn: true, N: true, O: true, Fe: true }),
+    geyserCount: 5, ventPower: 1.0, temperature: 0.35, maxMolAtoms: 40, initMols: 6
   }
+
 ];
 
+const SMALL_MOLECULE_CONFIG = {
+  torsionJitter: 0.4,
+  specs: {
+    H2O:  { a: [["O", 0, 0], ["H", -16, 10], ["H", 16, 10]], b: [[0, 1, 18], [0, 2, 18]], sym: false },
+    CO2:  { a: [["C", 0, 0], ["O", -20, 0], ["O", 20, 0]], b: [[0, 1, 20], [0, 2, 20]], sym: true },
+    NH3:  { a: [["N", 0, 0], ["H", -16, 10], ["H", 16, 10], ["H", 0, -17]], b: [[0, 1, 18], [0, 2, 18], [0, 3, 18]], sym: false },
+    CH4:  { a: [["C", 0, 0], ["H", -16, -12], ["H", 16, -12], ["H", -16, 12], ["H", 16, 12]], b: [[0, 1, 19], [0, 2, 19], [0, 3, 19], [0, 4, 19]], sym: true },
+    H2S:  { a: [["S", 0, 0], ["H", -17, 11], ["H", 17, 11]], b: [[0, 1, 20], [0, 2, 20]], sym: false },
+    H2:   { a: [["H", -9, 0], ["H", 9, 0]], b: [[0, 1, 18]], sym: true },
+    N2:   { a: [["N", -10, 0], ["N", 10, 0]], b: [[0, 1, 20]], sym: true },
+    SO2:  { a: [["S", 0, 0], ["O", -17, 10], ["O", 17, 10]], b: [[0, 1, 20], [0, 2, 20]], sym: false },
+    HCl:  { a: [["Cl", -9, 0], ["H", 9, 0]], b: [[0, 1, 18]], sym: false },
+    HF:   { a: [["F", -8, 0], ["H", 8, 0]], b: [[0, 1, 17]], sym: false },
+    SiO2: { a: [["Si", 0, 0], ["O", -20, 0], ["O", 20, 0]], b: [[0, 1, 20], [0, 2, 20]], sym: true },
+    NaCl: { a: [["Na", -10, 0], ["Cl", 10, 0]], b: [[0, 1, 20]], sym: false },
+    ZnS:  { a: [["Zn", -10, 0], ["S", 10, 0]], b: [[0, 1, 20]], sym: false },
+    CaO:  { a: [["Ca", -10, 0], ["O", 10, 0]], b: [[0, 1, 20]], sym: false }
+  }
+};
+
 function spawnSmallGasMolecule(kind, cx, cy) {
-  const specs = {
-    H2O: { a: [["O", 0, 0], ["H", -16, 10], ["H", 16, 10]], b: [[0, 1, 18], [0, 2, 18]] },
-    CO2: { a: [["C", 0, 0], ["O", -20, 0], ["O", 20, 0]], b: [[0, 1, 20], [0, 2, 20]] },
-    NH3: { a: [["N", 0, 0], ["H", -16, 10], ["H", 16, 10], ["H", 0, -17]], b: [[0, 1, 18], [0, 2, 18], [0, 3, 18]] },
-    CH4: { a: [["C", 0, 0], ["H", -16, -12], ["H", 16, -12], ["H", -16, 12], ["H", 16, 12]], b: [[0, 1, 19], [0, 2, 19], [0, 3, 19], [0, 4, 19]] },
-    H2S: { a: [["S", 0, 0], ["H", -17, 11], ["H", 17, 11]], b: [[0, 1, 20], [0, 2, 20]] }
-  };
-  const s = specs[kind];
+  const { specs, torsionJitter } = SMALL_MOLECULE_CONFIG;
+  let targetKind = kind;
+  if (!targetKind || targetKind === "RANDOM") {
+    const candidates = Object.keys(specs).filter((k) =>
+      specs[k].a.every(([sym]) => (state.initCounts[sym] ?? 0) > 0)
+    );
+    const pool = candidates.length > 0 ? candidates : Object.keys(specs);
+    targetKind = pool[Math.floor(Math.random() * pool.length)];
+  }
+  const s = specs[targetKind];
   if (!s) return;
-  const atoms = s.a.map(([t, dx, dy]) => makeAtom(t, cx + dx, cy + dy));
-  const bonds = s.b.map(([i, j, len]) => makeBond(i, j, len, (Math.random() - 0.5) * 0.4));
-  state.molecules.push({ id: state.nextMolId++, atoms, bonds, isSymmetric: false, avgSpeed: 0, strain: 0 });
+
+  const ang = Math.random() * Math.PI * 2;
+  const cos = Math.cos(ang);
+  const sin = Math.sin(ang);
+  const atoms = s.a.map(([t, dx, dy]) => {
+    const rx = dx * cos - dy * sin;
+    const ry = dx * sin + dy * cos;
+    return makeAtom(t, cx + rx, cy + ry);
+  });
+  const bonds = s.b.map(([i, j, len]) => makeBond(i, j, len, (Math.random() - 0.5) * torsionJitter));
+  state.molecules.push({
+    id: state.nextMolId++,
+    atoms,
+    bonds,
+    isSymmetric: Boolean(s.sym),
+    avgSpeed: 0,
+    strain: 0
+  });
 }
 
 function applySimPreset(preset) {
@@ -934,7 +1127,16 @@ function bindSimPresetButtons() {
 function stepSimulation() {
   bindSimPresetButtons();
   if (!state.valenceShiftMap) {
-    state.valenceShiftMap = { H: false, C: false, N: false, O: false, P: false, S: false, Mg: false, Fe: true };
+    state.valenceShiftMap = {};
+    Object.keys(ELEMENTS).forEach((sym) => {
+      state.valenceShiftMap[sym] = (sym === "Fe");
+    });
+  } else {
+    Object.keys(ELEMENTS).forEach((sym) => {
+      if (state.valenceShiftMap[sym] === undefined) {
+        state.valenceShiftMap[sym] = (sym === "Fe");
+      }
+    });
   }
   if (!state._valenceShiftUiMounted) {
     const legend = document.getElementById("element-legend");
@@ -944,21 +1146,33 @@ function stepSimulation() {
         numInputs.forEach((inp) => {
           const row = inp.parentElement;
           if (!row || row.querySelector(".chk-vs-elem")) return;
-          const m = (row.textContent || "").match(/\b(Fe|Mg|H|C|N|O|P|S)\b/);
-          const el = m ? m[1] : null;
+          const idSym = (inp.id || "").startsWith("spawn-cnt-") ? inp.id.slice("spawn-cnt-".length) : "";
+          const textSym = ((row.textContent || "").trim().split(/\s+/)[0]) || "";
+          const el = ELEMENTS[idSym] ? idSym : (ELEMENTS[textSym] ? textSym : null);
           if (!el) return;
 
           inp.style.width = "38px";
+
+        const isLocked = NON_SHIFTABLE_ELEMENTS.has(el);
+          const isPhotoCat = PHOTO_CATALYST_ELEMENTS.has(el);
+          if (isLocked) state.valenceShiftMap[el] = false;
 
           const chk = document.createElement("input");
           chk.type = "checkbox";
           chk.className = "chk-vs-elem";
           chk.dataset.el = el;
-          chk.checked = Boolean(state.valenceShiftMap[el]);
-          chk.title = el + " : Valence Shift ON/OFF";
-          chk.style.cssText = "margin-left:3px;width:13px;height:13px;cursor:pointer;flex-shrink:0;";
+          chk.checked = !isLocked && Boolean(state.valenceShiftMap[el]);
+          chk.disabled = isLocked;
+          chk.title = isLocked
+            ? (el + " : Fixed Valence (価数固定元素)")
+            : isPhotoCat
+              ? (el + " : Photocatalyst Excite ON/OFF (光子励起触媒)")
+              : (el + " : Valence Shift ON/OFF");
+          chk.style.cssText = isLocked
+            ? "margin-left:3px;width:13px;height:13px;opacity:0.25;cursor:not-allowed;flex-shrink:0;"
+            : "margin-left:3px;width:13px;height:13px;cursor:pointer;flex-shrink:0;";
           chk.addEventListener("change", () => {
-            state.valenceShiftMap[el] = chk.checked;
+            if (!isLocked) state.valenceShiftMap[el] = chk.checked;
           });
           inp.insertAdjacentElement("afterend", chk);
         });
@@ -966,7 +1180,6 @@ function stepSimulation() {
       }
     }
   }
-
   const geysers = getGeysers(state.simTicks);  const gLen = geysers.length;  const worldW = state.width;
   const worldH = state.height;
 
@@ -1088,6 +1301,8 @@ function stepSimulation() {
     if (m.z < -zLim) { m.z = -zLim; m.vz *= -0.8; }
     if (m.z > zLim) { m.z = zLim; m.vz *= -0.8; }
   }
+
+
   // 光子とモノマーの空間グリッド構築（4-1と4-5の高速検索用）
   ensureGridCapacity(worldW, worldH, monomers.length + 64, photons.length + 16, 0, 0);
   const cols = _grid.cols;
@@ -1144,7 +1359,9 @@ function stepSimulation() {
         atom.energy += thermalGain * 0.16;
       }
 
-     // 3D光子キャッチ（2種パケット分化：熱拡散 thermal / 化学励起 excite）
+   const allowShift = Boolean(state.valenceShiftMap && state.valenceShiftMap[atom.type]);
+
+      // 3D光子キャッチ（2種パケット分化：熱拡散 thermal / 化学励起 excite）
       if (photons.length > 0) {
         const PHOTON_HIT_MARGIN = 9;
         const EXCITE_FE_GAIN_MULT = 1.65;
@@ -1159,7 +1376,6 @@ function stepSimulation() {
         const cy = Math.max(0, Math.min(rows - 1, (atom.y / GRID_CELL_SIZE) | 0));
         const minX = cx > 0 ? cx - 1 : 0, maxX = cx < cols - 1 ? cx + 1 : cols - 1;
         const minY = cy > 0 ? cy - 1 : 0, maxY = cy < rows - 1 ? cy + 1 : rows - 1;
-        const allowShift = Boolean(state.valenceShiftMap && state.valenceShiftMap[atom.type]);
 
         for (let gy = minY; gy <= maxY; gy++) {
           const rowOff = gy * cols;
@@ -1174,12 +1390,16 @@ function stepSimulation() {
                 const isExcite = p.kind === "excite";
                 const pEnergy = p.energy || 0.4;
 
-                if (isExcite) {
-                  // 高エネルギー励起パケット：Fe即時励起、または非金属原子の結合手+1シフト・歪み付与
+              if (isExcite) {
+                  // 高エネルギー励起パケット：Fe蓄熱、Zn/Ag光触媒励起、または許可元素の過渡的配位シフト
                   if (firstFe) {
                     firstFe.energy += pEnergy * EXCITE_FE_GAIN_MULT;
                   }
-                  if (allowShift && atom.type !== "Fe") {
+                  if (PHOTO_CATALYST_ELEMENTS.has(atom.type)) {
+                    if (allowShift) {
+                      atom.excitedTimer = Math.max(atom.excitedTimer || 0, 16);
+                    }
+                  } else if (allowShift && atom.type !== "Fe" && !NON_SHIFTABLE_ELEMENTS.has(atom.type)) {
                     atom.valenceShiftTimer = Math.max(atom.valenceShiftTimer || 0, EXCITE_VALENCE_TICKS);
                   }
                   mol.strain = Math.min(1.0, (mol.strain || 0) + EXCITE_STRAIN_BOOST * pEnergy);
@@ -1217,6 +1437,15 @@ function stepSimulation() {
             releaseKineticKick(mol, atom);
             atom.valenceState = 2;
           }
+        }
+      }
+
+     // 光触媒励起スイッチ (Zn / Ag : 価数不変・光子吸収による触媒キック放出)
+      if (PHOTO_CATALYST_ELEMENTS.has(atom.type) && atom.excitedTimer > 0) {
+        excitedTotal++;
+        atom.excitedTimer--;
+        if (atom.excitedTimer <= 0) {
+          releaseKineticKick(mol, atom);
         }
       }
     }
@@ -1426,7 +1655,13 @@ function stepSimulation() {
       deg[bonds[bi].b]++;
     }
 
-    // 4-5. 側面仮止めスロットの熱解離・吸着、および主鎖への自発的成長（空間グリッド検索）
+ // 4-5. 側面仮止めスロットの熱解離・吸着、および主鎖への自発的成長（空間グリッド検索）
+    const BASE_ATTACH_PROB = 0.12;
+    const MIN_ATTACH_SCALE = 0.35;
+    const MAX_ATTACH_SCALE = 1.35;
+    const SLOT_OFFSET_X = 14;
+    const SLOT_OFFSET_Y = -14;
+
     let filledSlots = 0;
     const origAtomCount = atoms.length;
     for (let ai = 0; ai < origAtomCount; ai++) {
@@ -1441,15 +1676,16 @@ function stepSimulation() {
           continue;
         }
         filledSlots++;
-        atom.slotAtom.x = atom.x + 14;
-        atom.slotAtom.y = atom.y - 14;
+        atom.slotAtom.x = atom.x + SLOT_OFFSET_X;
+        atom.slotAtom.y = atom.y + SLOT_OFFSET_Y;
+        atom.slotAtom.z = atom.z || 0;
         continue;
       }
 
       const cx = Math.max(0, Math.min(cols - 1, (atom.x / GRID_CELL_SIZE) | 0));
       const cy = Math.max(0, Math.min(rows - 1, (atom.y / GRID_CELL_SIZE) | 0));
       const minX = cx > 0 ? cx - 1 : 0, maxX = cx < cols - 1 ? cx + 1 : cols - 1;
-   const minY = cy > 0 ? cy - 1 : 0, maxY = cy < rows - 1 ? cy + 1 : rows - 1;
+      const minY = cy > 0 ? cy - 1 : 0, maxY = cy < rows - 1 ? cy + 1 : rows - 1;
       const maxValence = getEffectiveValence(atom);
       let captured = false;
 
@@ -1458,16 +1694,20 @@ function stepSimulation() {
         for (let gx = minX; gx <= maxX && !captured; gx++) {
           for (let mi = _grid.monoHead[rowOff + gx]; mi !== -1; mi = _grid.monoNext[mi]) {
             if (!monoAlive[mi]) continue;
-          const mono = monomers[mi];
+            const mono = monomers[mi];
             const dx = atom.x - mono.x;
             const dy = atom.y - mono.y;
             const dz = (atom.z || 0) - (mono.z || 0);
             const reach = atom.r + mono.r + 10;
             if (dx * dx + dy * dy + dz * dz < reach * reach) {
-              if (deg[ai] < maxValence && atoms.length < state.maxMolAtoms && Math.random() < 0.12) {
+              const pairStrength = getBondStrength(atom.type, mono.type);
+              const attachScale = Math.max(MIN_ATTACH_SCALE, Math.min(MAX_ATTACH_SCALE, pairStrength));
+              if (deg[ai] < maxValence && atoms.length < state.maxMolAtoms && Math.random() < BASE_ATTACH_PROB * attachScale) {
                 const newIdx = atoms.length;
                 atoms.push(mono);
-                bonds.push(makeBond(ai, newIdx, reach, (Math.random() - 0.5) * 1.2));
+                const newBond = makeBond(ai, newIdx, reach, (Math.random() - 0.5) * 1.2);
+                newBond.k *= Math.max(0.55, Math.min(1.20, pairStrength));
+                bonds.push(newBond);
                 deg[ai]++;
                 deg[newIdx] = 1;
                 if (mono.type === "Fe" && !firstFe) firstFe = mono;
@@ -1477,6 +1717,8 @@ function stepSimulation() {
                 captured = true;
                 break;
               }
+
+
               if (state.molecules.length < 45) {
                 const mutationChance = state.temperature * 0.08;
                 if (mono.type === atom.type || Math.random() < mutationChance) {
@@ -2038,18 +2280,44 @@ function stepSimulation() {
     document.getElementById("stat-v-sym").textContent = symCount ? (symSpeedSum / symCount).toFixed(2) : "0.00";
     document.getElementById("stat-v-asym").textContent = asymCount ? (asymSpeedSum / asymCount).toFixed(2) : "0.00";
 
-    let elemEl = document.getElementById("stat-elem-breakdown");
+   let elemEl = document.getElementById("stat-elem-breakdown");
     if (!elemEl) {
       const anchor = document.getElementById("stat-v-asym");
       if (anchor && anchor.parentElement) {
         elemEl = document.createElement("div");
         elemEl.id = "stat-elem-breakdown";
-        elemEl.style.cssText = "margin-top:4px;font-size:11px;color:#94a3b8;word-break:break-all;";
+        elemEl.style.cssText = "margin-top:5px;padding-top:4px;border-top:1px solid rgba(30,41,59,0.85);font-size:10px;line-height:1.35;color:#94a3b8;";
         anchor.parentElement.parentElement.appendChild(elemEl);
       }
     }
-   if (elemEl && needSample) {
-      elemEl.textContent = "ELEM: " + getElementBreakdown();
+    if (elemEl && needSample) {
+      const GRID_COLUMNS = 7;
+      const counts = {};
+      const allSyms = Object.keys(ELEMENTS);
+      for (let i = 0; i < allSyms.length; i++) counts[allSyms[i]] = 0;
+
+      for (let mi = 0; mi < state.molecules.length; mi++) {
+        const mAtoms = state.molecules[mi].atoms;
+        for (let ai = 0; ai < mAtoms.length; ai++) {
+          const a = mAtoms[ai];
+          if (counts[a.type] !== undefined) counts[a.type]++;
+          if (a.slotAtom && counts[a.slotAtom.type] !== undefined) counts[a.slotAtom.type]++;
+        }
+      }
+      for (let i = 0; i < monomers.length; i++) {
+        const t = monomers[i].type;
+        if (counts[t] !== undefined) counts[t]++;
+      }
+
+      const cells = allSyms.map((sym) => {
+        const n = counts[sym];
+        const color = n > 0 ? "#e2e8f0" : "#475569";
+        return `<span style="color:${color};white-space:nowrap;">${sym}:${n}</span>`;
+      }).join("");
+
+      elemEl.innerHTML =
+        `<div style="color:#64748b;margin-bottom:2px;">ELEMENTS (TOTAL):</div>` +
+        `<div style="display:grid;grid-template-columns:repeat(${GRID_COLUMNS},minmax(0,1fr));gap:1px 4px;">${cells}</div>`;
     }
   }
 }
@@ -3135,8 +3403,33 @@ function lookupKnownMolecule(exactSig) {
   return null;
 }
 
-function renderSelectedMoleculeInspector() {
-  bindMoleculeSelectionOnce();
+const INSPECTOR_TRACK_CONFIG = {
+  lightElementSymbol: "H",
+  heavyAtomBonus: 100,
+  maxHistorySteps: 8,
+  historySeparator: " -> ",
+  historyBoxTitle: "[EVOLUTION LOG]"
+};
+
+function pickInspectorAnchorAtom(mol) {
+  if (!mol || !Array.isArray(mol.atoms) || mol.atoms.length === 0) return null;
+  let bestAtom = mol.atoms[0];
+  let bestScore = -1;
+  for (let i = 0; i < mol.atoms.length; i++) {
+    const a = mol.atoms[i];
+    if (!a) continue;
+    const isHeavy = a.type !== INSPECTOR_TRACK_CONFIG.lightElementSymbol ? INSPECTOR_TRACK_CONFIG.heavyAtomBonus : 0;
+    const massScore = typeof a.mass === "number" ? a.mass : 0;
+    const score = isHeavy + massScore;
+    if (score > bestScore) {
+      bestScore = score;
+      bestAtom = a;
+    }
+  }
+  return bestAtom;
+}
+
+function renderSelectedMoleculeInspector() {  bindMoleculeSelectionOnce();
   ensureBatchScannerDom();
   const mainCanvas = getMainSimCanvas();
   if (!mainCanvas) return;
@@ -3146,12 +3439,46 @@ function renderSelectedMoleculeInspector() {
   octx.clearRect(0, 0, overlay.width, overlay.height);
 
   if (state.selectedMolId === null || state.selectedMolId === undefined || !Array.isArray(state.molecules)) {
+    state.trackedAtomRef = null;
+    state.trackedAtomId = null;
+    state.trackedHistory = [];
     hud.style.display = "none";
     return;
   }
 
-  const mol = state.molecules.find((m) => m.id === state.selectedMolId);
+  let mol = state.molecules.find((m) => m.id === state.selectedMolId);
+
+  if (mol && Array.isArray(mol.atoms) && mol.atoms.length > 0) {
+    const hasCurrentAnchor = mol.atoms.some(
+      (a) => a === state.trackedAtomRef || (state.trackedAtomId !== undefined && state.trackedAtomId !== null && a.id === state.trackedAtomId)
+    );
+    if (!hasCurrentAnchor) {
+      const anchor = pickInspectorAnchorAtom(mol);
+      state.trackedAtomRef = anchor;
+      state.trackedAtomId = anchor && anchor.id !== undefined ? anchor.id : null;
+      state.trackedHistory = [];
+    }
+  } else if (state.trackedAtomRef || (state.trackedAtomId !== undefined && state.trackedAtomId !== null)) {
+    mol = state.molecules.find(
+      (m) =>
+        Array.isArray(m.atoms) &&
+        m.atoms.some(
+          (a) => a === state.trackedAtomRef || (state.trackedAtomId !== undefined && state.trackedAtomId !== null && a.id === state.trackedAtomId)
+        )
+    );
+    if (mol) {
+      state.selectedMolId = mol.id;
+      const anchor = pickInspectorAnchorAtom(mol);
+      state.trackedAtomRef = anchor;
+      state.trackedAtomId = anchor && anchor.id !== undefined ? anchor.id : null;
+    }
+  }
+
   if (!mol || !mol.atoms || mol.atoms.length === 0) {
+    state.selectedMolId = null;
+    state.trackedAtomRef = null;
+    state.trackedAtomId = null;
+    state.trackedHistory = [];
     hud.style.display = "none";
     return;
   }
@@ -3238,16 +3565,29 @@ function renderSelectedMoleculeInspector() {
     octx.restore();
   }
 
- // ミニ3Dビューア（立体球棒 / 量子クラウド切替投影）
+// ミニ3Dビューア（立体球棒 / 量子クラウド切替投影：全21元素対応）
   const MINI_QUANTUM_SPECS = {
     H:  { z: 1,  en: 2.20, ve: 1, core: "#e2e8f0" },
+    Li: { z: 3,  en: 0.98, ve: 1, core: "#f472b6" },
+    B:  { z: 5,  en: 2.04, ve: 3, core: "#fda4af" },
     C:  { z: 6,  en: 2.55, ve: 4, core: "#94a3b8" },
     N:  { z: 7,  en: 3.04, ve: 5, core: "#60a5fa" },
     O:  { z: 8,  en: 3.44, ve: 6, core: "#f87171" },
+    F:  { z: 9,  en: 3.98, ve: 7, core: "#a3e635" },
+    Na: { z: 11, en: 0.93, ve: 1, core: "#818cf8" },
+    Mg: { z: 12, en: 1.31, ve: 2, core: "#34d399" },
+    Al: { z: 13, en: 1.61, ve: 3, core: "#cbd5e1" },
+    Si: { z: 14, en: 1.90, ve: 4, core: "#d97706" },
     P:  { z: 15, en: 2.19, ve: 5, core: "#c084fc" },
     S:  { z: 16, en: 2.58, ve: 6, core: "#facc15" },
-    Mg: { z: 12, en: 1.31, ve: 2, core: "#34d399" },
-    Fe: { z: 26, en: 1.83, ve: 2, core: "#f97316" }
+    Cl: { z: 17, en: 3.16, ve: 7, core: "#4ade80" },
+    K:  { z: 19, en: 0.82, ve: 1, core: "#c084fc" },
+    Ca: { z: 20, en: 1.00, ve: 2, core: "#2dd4bf" },
+    Fe: { z: 26, en: 1.83, ve: 2, core: "#f97316" },
+    Zn: { z: 30, en: 1.65, ve: 2, core: "#38bdf8" },
+    Br: { z: 35, en: 2.96, ve: 7, core: "#ef4444" },
+    Ag: { z: 47, en: 1.93, ve: 1, core: "#f1f5f9" },
+    I:  { z: 53, en: 2.66, ve: 7, core: "#a855f7" }
   };
 
   const miniCanvas = document.getElementById("mol-mini-3d-canvas");
@@ -3641,7 +3981,7 @@ const matchRes = lookupKnownMolecule(mol._cachedSignature);
   const badgeColor = isSkeleton ? "#38bdf8" : "#34d399";
   const borderColor = isSkeleton ? "rgba(56,189,248,0.45)" : "rgba(52,211,153,0.45)";
   const bgColor = isSkeleton ? "rgba(14,165,233,0.13)" : "rgba(16,185,129,0.14)";
-  const identifiedHtml = identified
+ const identifiedHtml = identified
     ? [
         '<div style="background:' + bgColor + ';border:1px solid ' + borderColor + ';border-radius:4px;padding:6px;margin-bottom:6px;">',
         '<div style="color:' + badgeColor + ';font-weight:bold;">' + badgeText + identified.name + '</div>',
@@ -3651,10 +3991,46 @@ const matchRes = lookupKnownMolecule(mol._cachedSignature);
       ].join("")
     : "";
 
+  if (!Array.isArray(state.trackedHistory)) {
+    state.trackedHistory = [];
+  }
+  const stepLabel = identified && !isSkeleton ? (formula + " [" + identified.name + "]") : formula;
+  const lastHistory = state.trackedHistory[state.trackedHistory.length - 1];
+  if (!lastHistory || lastHistory.formula !== formula || lastHistory.atomsLen !== atoms.length || lastHistory.bondsLen !== bonds.length) {
+    state.trackedHistory.push({
+      formula,
+      label: stepLabel,
+      atomsLen: atoms.length,
+      bondsLen: bonds.length
+    });
+    if (state.trackedHistory.length > INSPECTOR_TRACK_CONFIG.maxHistorySteps) {
+      state.trackedHistory.shift();
+    }
+  } else if (lastHistory.label !== stepLabel) {
+    lastHistory.label = stepLabel;
+  }
+
+  const historyChainHtml = state.trackedHistory
+    .map((entry, idx) => {
+      const isCurrent = idx === state.trackedHistory.length - 1;
+      return isCurrent
+        ? '<span style="color:#34d399;font-weight:bold;">' + entry.label + '</span>'
+        : '<span style="color:#94a3b8;">' + entry.label + '</span>';
+    })
+    .join('<span style="color:#64748b;">' + INSPECTOR_TRACK_CONFIG.historySeparator + '</span>');
+
+  const historyHtml = [
+    '<div style="background:rgba(15,23,42,0.72);border:1px solid rgba(56,189,248,0.35);border-radius:4px;padding:5px 6px;margin-bottom:6px;">',
+    '<div style="color:#38bdf8;font-weight:bold;font-size:10px;margin-bottom:2px;">' + INSPECTOR_TRACK_CONFIG.historyBoxTitle + ' (' + state.trackedHistory.length + ')</div>',
+    '<div style="font-size:10px;line-height:1.45;word-break:break-word;">' + historyChainHtml + '</div>',
+    '</div>'
+  ].join("");
+
   const secBox = document.getElementById("mol-detail-sections");
   if (secBox) {
     secBox.innerHTML = [
       identifiedHtml,
+      historyHtml,
       '<div style="color:#7dd3fc;font-weight:bold;margin-top:2px;">[1. 組成・結合]</div>',
       '<div>FORMULA : <span style="color:#f8fafc;font-weight:bold;">' + formula + '</span></div>',
       '<div>ID / ATOMS: #' + mol.id + ' / ' + atoms.length + ' atoms, ' + bonds.length + ' bonds</div>',
@@ -4124,11 +4500,30 @@ document.getElementById("slider-rebind").addEventListener("input", e => {
 });
 
 
+let lastNonZeroScale = state.timeScale > 0 ? state.timeScale : 1;
+const syncScaleUI = () => {
+  const slider = document.getElementById("slider-scale");
+  const label = document.getElementById("val-scale");
+  const btn = document.getElementById("btn-stop");
+  if (slider) slider.value = String(state.timeScale);
+  if (label) label.textContent = state.timeScale === 0 ? "PAUSE" : `${state.timeScale}x`;
+  if (btn) btn.textContent = state.timeScale === 0 ? "RESUME" : "STOP";
+};
 document.getElementById("slider-scale").addEventListener("input", e => {
-  state.timeScale = parseInt(e.target.value, 10);
-  document.getElementById("val-scale").textContent = state.timeScale === 0 ? "PAUSE" : `${state.timeScale}x`;
+  const val = parseInt(e.target.value, 10);
+  if (val > 0) lastNonZeroScale = val;
+  state.timeScale = val;
+  syncScaleUI();
 });
-
+document.getElementById("btn-stop").addEventListener("click", () => {
+  if (state.timeScale === 0) {
+    state.timeScale = lastNonZeroScale > 0 ? lastNonZeroScale : 1;
+  } else {
+    if (state.timeScale > 0) lastNonZeroScale = state.timeScale;
+    state.timeScale = 0;
+  }
+  syncScaleUI();
+});
 
 (() => {
   const minEl = document.getElementById("spawn-mol-min");
@@ -4386,7 +4781,7 @@ const devLogs = [
 
  {
     tag: "SCALE 04 // LIFE",
-    date: "09/12/2026",
+    date: "00/00/0000",
     title: "",
     details: [
       "",
@@ -4399,6 +4794,20 @@ const devLogs = [
     ]
   },
 
+ {
+    tag: "SCALE 04 // LIFE",
+    date: "10/12/2026",
+    title: "CHEMISIM_2",
+    details: [
+      "全21元素化",
+      "海底アンジュレーション熱源",
+      "9種プリセット",
+      "「画面の中で飛び交っているのは、水やアミノ酸の部品になるかもしれない未完成の分子たち。何に育つか眺めながら、気になった粒をクリックしてみてください」",
+      "",
+      "",
+      "【次回実装予定】"
+    ]
+  },
 
  {
     tag: "SCALE 04 // LIFE",

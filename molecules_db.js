@@ -23,6 +23,8 @@ const MOLECULE_DB = [
       ]
     }
   },
+
+
 {
     id: "H2",
     formula: "H2",
@@ -40,6 +42,796 @@ const MOLECULE_DB = [
       ]
     }
   },
+
+{
+    id: "H2N",
+    formula: "H2N",
+    name: "アミノラジカル (Amidogen Radical)",
+    geometry: "折れ線構造 (ラジカル中間体 / 結合角 約103°)",
+    signature: "H(N-1)|H(N-1)|N(H-1,H-1)",
+    desc: "アンモニアから水素原子が1つ脱離して生じる高反応性のフリーラジカル中間体だ。窒素原子に不対電子を1つ持ち、炭素骨格や他の分子と素早く結合してアミン類やアミノ酸前駆体を形成する重要な足がかりとなる。",
+    model3D: {
+      atoms: [
+        { type: "N", x: 0.00, y: 0.20, z: 0.00 },
+        { type: "H", x: -0.80, y: -0.43, z: 0.00 },
+        { type: "H", x: 0.80, y: -0.43, z: 0.00 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 }
+      ]
+    }
+  },
+
+{
+    id: "HO",
+    formula: "HO",
+    name: "ヒドロキシラジカル (Hydroxyl Radical)",
+    geometry: "直線構造 (二原子ラジカル / O-H 約 0.97 Å)",
+    signature: "H(O-1)|O(H-1)",
+    desc: "水分子の熱分解や光解離によって生じる極めて反応性の高いラジカル中間体だ。強い酸化力を持ち、他の分子から水素を引き抜いたり有機骨格へ付加してアルコールやカルボン酸を生み出す起点となる。",
+    model3D: {
+      atoms: [
+        { type: "O", x: -0.24, y: 0.00, z: 0.00 },
+        { type: "H", x: 0.73, y: 0.00, z: 0.00 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "CH3",
+    formula: "CH3",
+    name: "メチルラジカル (Methyl Radical)",
+    geometry: "平面三角形構造 (ラジカル中間体 / 結合角 約120°)",
+    signature: "C(H-1,H-1,H-1)|H(C-1)|H(C-1)|H(C-1)",
+    desc: "メタンや炭化水素鎖の開裂によって生じる最も基本的な有機フリーラジカルだ。中心の炭素原子が平面三角形の配置をとり、アミノラジカルやヒドロキシラジカルと結合して有機化合物を成長させる。",
+    model3D: {
+      atoms: [
+        { type: "C", x: 0.00, y: 0.00, z: 0.00 },
+        { type: "H", x: 0.00, y: 1.08, z: 0.00 },
+        { type: "H", x: -0.94, y: -0.54, z: 0.00 },
+        { type: "H", x: 0.94, y: -0.54, z: 0.00 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 0, to: 3, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "HS",
+    formula: "HS",
+    name: "スルファニルラジカル (Sulfanyl Radical)",
+    geometry: "直線構造 (二原子ラジカル / S-H 約 1.34 Å)",
+    signature: "H(S-1)|S(H-1)",
+    desc: "硫化水素から水素原子が1つ脱離して生じる硫黄系ラジカル中間体だ。熱水噴出孔周辺で金属イオンや炭素鎖と反応し、鉄硫黄クラスターやチオール化合物を合成する前駆体として機能する。",
+    model3D: {
+      atoms: [
+        { type: "S", x: -0.34, y: 0.00, z: 0.00 },
+        { type: "H", x: 1.00, y: 0.00, z: 0.00 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "H3Si",
+    formula: "H3Si",
+    name: "シリルラジカル (Silyl Radical)",
+    geometry: "三角錐構造 (ラジカル中間体 / Si-H 約 1.48 Å)",
+    signature: "H(Si-1)|H(Si-1)|H(Si-1)|Si(H-1,H-1,H-1)",
+    desc: "ケイ素原子に3つの水素原子が結合した反応性の高いラジカル中間体だ。平面構造をとるメチルラジカルとは異なり、ケイ素の電気陰性度が水素より低いため三角錐型の立体構造を維持する。",
+    model3D: {
+      atoms: [
+        { type: "Si", x: 0.00, y: 0.25, z: 0.00 },
+        { type: "H", x: 0.00, y: -0.25, z: 1.39 },
+        { type: "H", x: -1.20, y: -0.25, z: -0.70 },
+        { type: "H", x: 1.20, y: -0.25, z: -0.70 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 0, to: 3, order: 1 }
+      ]
+    }
+  },
+
+{
+    id: "H3BO3",
+    formula: "H3BO3",
+    name: "ホウ酸 (Boric Acid)",
+    geometry: "平面三角形構造 (B-O 約 1.36 Å)",
+    signature: "B(O-1,O-1,O-1)|H(O-1)|H(O-1)|H(O-1)|O(B-1,H-1)|O(B-1,H-1)|O(B-1,H-1)",
+    desc: "ホウ素に3つのヒドロキシ基が結合した弱酸性のオキソ酸だ。前生物化学においてはリボースなどの糖分子のcis-ジオール構造と選択的に結合して安定化させる重要な鉱物触媒として注目されている。",
+    model3D: {
+      atoms: [
+        { type: "B", x: 0.00, y: 0.00, z: 0.00 },
+        { type: "O", x: 0.00, y: 1.36, z: 0.00 },
+        { type: "O", x: -1.18, y: -0.68, z: 0.00 },
+        { type: "O", x: 1.18, y: -0.68, z: 0.00 },
+        { type: "H", x: 0.85, y: 1.81, z: 0.00 },
+        { type: "H", x: -1.99, y: -0.17, z: 0.00 },
+        { type: "H", x: 1.14, y: -1.64, z: 0.00 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 0, to: 3, order: 1 },
+        { from: 1, to: 4, order: 1 },
+        { from: 2, to: 5, order: 1 },
+        { from: 3, to: 6, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "H4SiO4",
+    formula: "H4SiO4",
+    name: "オルトケイ酸 (Orthosilicic Acid)",
+    geometry: "正四面体構造 (Si-O 約 1.63 Å)",
+    signature: "H(O-1)|H(O-1)|H(O-1)|H(O-1)|O(H-1,Si-1)|O(H-1,Si-1)|O(H-1,Si-1)|O(H-1,Si-1)|Si(O-1,O-1,O-1,O-1)",
+    desc: "ケイ素原子に4つのヒドロキシ基が正四面体配置で結合したケイ酸塩鉱物の基本単位だ。熱水中で脱水縮合を繰り返すことでポリケイ酸や粘土鉱物の骨格を形成し、有機分子の吸着・濃縮の足場となる。",
+    model3D: {
+      atoms: [
+        { type: "Si", x: 0.00, y: 0.00, z: 0.00 },
+        { type: "O", x: 0.94, y: 0.94, z: 0.94 },
+        { type: "O", x: -0.94, y: -0.94, z: 0.94 },
+        { type: "O", x: -0.94, y: 0.94, z: -0.94 },
+        { type: "O", x: 0.94, y: -0.94, z: -0.94 },
+        { type: "H", x: 1.78, y: 0.56, z: 1.20 },
+        { type: "H", x: -1.78, y: -0.56, z: 1.20 },
+        { type: "H", x: -1.78, y: 0.56, z: -1.20 },
+        { type: "H", x: 1.78, y: -0.56, z: -1.20 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 0, to: 3, order: 1 },
+        { from: 0, to: 4, order: 1 },
+        { from: 1, to: 5, order: 1 },
+        { from: 2, to: 6, order: 1 },
+        { from: 3, to: 7, order: 1 },
+        { from: 4, to: 8, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "AlH3O3",
+    formula: "AlH3O3",
+    name: "水酸化アルミニウム (Aluminum Hydroxide)",
+    geometry: "平面三角形型配位 (Al-O 約 1.75 Å)",
+    signature: "Al(O-1,O-1,O-1)|H(O-1)|H(O-1)|H(O-1)|O(Al-1,H-1)|O(Al-1,H-1)|O(Al-1,H-1)",
+    desc: "アルミニウムに3つのヒドロキシ基が結合した両性水酸化物であり、天然ではギブサイトなどの粘土鉱物成分として産出する。酸性・塩基性の双方と反応し、ケイ酸塩と結びついてアルミノケイ酸塩層を構築する。",
+    model3D: {
+      atoms: [
+        { type: "Al", x: 0.00, y: 0.00, z: 0.00 },
+        { type: "O", x: 0.00, y: 1.75, z: 0.00 },
+        { type: "O", x: -1.52, y: -0.88, z: 0.00 },
+        { type: "O", x: 1.52, y: -0.88, z: 0.00 },
+        { type: "H", x: 0.85, y: 2.20, z: 0.00 },
+        { type: "H", x: -2.33, y: -0.37, z: 0.00 },
+        { type: "H", x: 1.48, y: -1.84, z: 0.00 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 0, to: 3, order: 1 },
+        { from: 1, to: 4, order: 1 },
+        { from: 2, to: 5, order: 1 },
+        { from: 3, to: 6, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "CaH2O2",
+    formula: "CaH2O2",
+    name: "水酸化カルシウム (Calcium Hydroxide)",
+    geometry: "折れ線型イオン配位 (Ca-O 約 2.10 Å)",
+    signature: "Ca(O-1,O-1)|H(O-1)|H(O-1)|O(Ca-1,H-1)|O(Ca-1,H-1)",
+    desc: "酸化カルシウムの水和によって生じるアルカリ土類金属水酸化物だ。強い塩基性を示し、熱水環境において二酸化炭素の固定や有機酸のカルシウム塩形成を通じて反応場のpHバランスを調整する。",
+    model3D: {
+      atoms: [
+        { type: "Ca", x: 0.00, y: 0.25, z: 0.00 },
+        { type: "O", x: -1.82, y: -0.55, z: 0.00 },
+        { type: "O", x: 1.82, y: -0.55, z: 0.00 },
+        { type: "H", x: -2.65, y: -0.07, z: 0.00 },
+        { type: "H", x: 2.65, y: -0.07, z: 0.00 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 1, to: 3, order: 1 },
+        { from: 2, to: 4, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "H2O2Zn",
+    formula: "H2O2Zn",
+    name: "水酸化亜鉛 (Zinc Hydroxide)",
+    geometry: "折れ線型配位 (Zn-O 約 1.95 Å)",
+    signature: "H(O-1)|H(O-1)|O(H-1,Zn-1)|O(H-1,Zn-1)|Zn(O-1,O-1)",
+    desc: "2価の亜鉛イオンに2つのヒドロキシ基が配位した両性水酸化物だ。亜鉛ワールドの熱水噴出環境において、硫化亜鉛と並んで有機分子の縮合やリン酸化を助ける金属酵素活性中心のモデルとなる。",
+    model3D: {
+      atoms: [
+        { type: "Zn", x: 0.00, y: 0.22, z: 0.00 },
+        { type: "O", x: -1.69, y: -0.50, z: 0.00 },
+        { type: "O", x: 1.69, y: -0.50, z: 0.00 },
+        { type: "H", x: -2.52, y: -0.02, z: 0.00 },
+        { type: "H", x: 2.52, y: -0.02, z: 0.00 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 1, to: 3, order: 1 },
+        { from: 2, to: 4, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "CH3Br",
+    formula: "CH3Br",
+    name: "ブロモメタン (Bromomethane)",
+    geometry: "四面体構造 (C-Br 約 1.94 Å)",
+    signature: "Br(C-1)|C(Br-1,H-1,H-1,H-1)|H(C-1)|H(C-1)|H(C-1)",
+    desc: "メタンの水素原子1つが臭素に置換されたハロゲン化アルキルだ。海洋環境や熱水反応でも微量に自然生成し、炭素-臭素結合が適度に開裂しやすいため有機合成におけるメチル化剤として機能する。",
+    model3D: {
+      atoms: [
+        { type: "C", x: 0.00, y: -0.35, z: 0.00 },
+        { type: "Br", x: 0.00, y: 1.59, z: 0.00 },
+        { type: "H", x: 0.00, y: -0.71, z: 1.03 },
+        { type: "H", x: -0.89, y: -0.71, z: -0.51 },
+        { type: "H", x: 0.89, y: -0.71, z: -0.51 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 0, to: 3, order: 1 },
+        { from: 0, to: 4, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "CH3I",
+    formula: "CH3I",
+    name: "ヨードメタン (Iodomethane)",
+    geometry: "四面体構造 (C-I 約 2.14 Å)",
+    signature: "C(H-1,H-1,H-1,I-1)|H(C-1)|H(C-1)|H(C-1)|I(C-1)",
+    desc: "メタンの水素原子1つがヨウ素に置換された有機ヨウ素化合物だ。結合エネルギーが低い炭素-ヨウ素結合を持ち、光や熱で容易にメチルラジカルを放出して他の有機骨格へ炭素鎖を導入する。",
+    model3D: {
+      atoms: [
+        { type: "C", x: 0.00, y: -0.40, z: 0.00 },
+        { type: "I", x: 0.00, y: 1.74, z: 0.00 },
+        { type: "H", x: 0.00, y: -0.76, z: 1.03 },
+        { type: "H", x: -0.89, y: -0.76, z: -0.51 },
+        { type: "H", x: 0.89, y: -0.76, z: -0.51 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 0, to: 3, order: 1 },
+        { from: 0, to: 4, order: 1 }
+      ]
+    }
+  },
+{
+    id: "H6Si2O7",
+    formula: "H6Si2O7",
+    name: "ジケイ酸 / ピロケイ酸 (Disilicic Acid)",
+    geometry: "架橋二四面体構造 (Si-O-Si 角 約140° / Si-O 約 1.63 Å)",
+    signature: "H(O-1)|H(O-1)|H(O-1)|H(O-1)|H(O-1)|H(O-1)|O(H-1,Si-1)|O(H-1,Si-1)|O(H-1,Si-1)|O(H-1,Si-1)|O(H-1,Si-1)|O(H-1,Si-1)|O(Si-1,Si-1)|Si(O-1,O-1,O-1,O-1)|Si(O-1,O-1,O-1,O-1)",
+    desc: "2分子のオルトケイ酸が脱水縮合し、1つの架橋酸素を共有して結びついたケイ酸塩の二量体だ。ソローケイ酸塩鉱物の基本骨格であり、さらに重合が進むことで鎖状・層状の粘土鉱物ネットワークへと発達する。",
+    model3D: {
+      atoms: [
+        { type: "O", x: 0.00, y: 0.25, z: 0.00 },
+        { type: "Si", x: -1.53, y: -0.31, z: 0.00 },
+        { type: "Si", x: 1.53, y: -0.31, z: 0.00 },
+        { type: "O", x: -1.53, y: -1.94, z: 0.00 },
+        { type: "O", x: -2.28, y: 0.23, z: 1.33 },
+        { type: "O", x: -2.28, y: 0.23, z: -1.33 },
+        { type: "O", x: 1.53, y: -1.94, z: 0.00 },
+        { type: "O", x: 2.28, y: 0.23, z: 1.33 },
+        { type: "O", x: 2.28, y: 0.23, z: -1.33 },
+        { type: "H", x: -2.35, y: -2.38, z: 0.00 },
+        { type: "H", x: -3.15, y: -0.15, z: 1.48 },
+        { type: "H", x: -3.15, y: -0.15, z: -1.48 },
+        { type: "H", x: 2.35, y: -2.38, z: 0.00 },
+        { type: "H", x: 3.15, y: -0.15, z: 1.48 },
+        { type: "H", x: 3.15, y: -0.15, z: -1.48 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 1, to: 3, order: 1 },
+        { from: 1, to: 4, order: 1 },
+        { from: 1, to: 5, order: 1 },
+        { from: 2, to: 6, order: 1 },
+        { from: 2, to: 7, order: 1 },
+        { from: 2, to: 8, order: 1 },
+        { from: 3, to: 9, order: 1 },
+        { from: 4, to: 10, order: 1 },
+        { from: 5, to: 11, order: 1 },
+        { from: 6, to: 12, order: 1 },
+        { from: 7, to: 13, order: 1 },
+        { from: 8, to: 14, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "H4B2O5",
+    formula: "H4B2O5",
+    name: "二ホウ酸 / ピロホウ酸 (Diboronic / Pyroboric Acid)",
+    geometry: "架橋二平面構造 (B-O-B 角 約130° / B-O 約 1.36 Å)",
+    signature: "B(O-1,O-1,O-1)|B(O-1,O-1,O-1)|H(O-1)|H(O-1)|H(O-1)|H(O-1)|O(B-1,B-1)|O(B-1,H-1)|O(B-1,H-1)|O(B-1,H-1)|O(B-1,H-1)",
+    desc: "2分子のホウ酸が脱水縮合し、架橋酸素（B-O-B）で連結されたホウ酸塩の二量体だ。熱水環境での濃縮過程で生じ、さらに縮合が進むことで環状の四ホウ酸骨格やホウ酸塩鉱物を形成する。",
+    model3D: {
+      atoms: [
+        { type: "O", x: 0.00, y: 0.35, z: 0.00 },
+        { type: "B", x: -1.23, y: -0.22, z: 0.00 },
+        { type: "B", x: 1.23, y: -0.22, z: 0.00 },
+        { type: "O", x: -1.35, y: -1.57, z: 0.00 },
+        { type: "O", x: -2.36, y: 0.54, z: 0.00 },
+        { type: "O", x: 1.35, y: -1.57, z: 0.00 },
+        { type: "O", x: 2.36, y: 0.54, z: 0.00 },
+        { type: "H", x: -2.24, y: -1.92, z: 0.00 },
+        { type: "H", x: -3.18, y: 0.04, z: 0.00 },
+        { type: "H", x: 2.24, y: -1.92, z: 0.00 },
+        { type: "H", x: 3.18, y: 0.04, z: 0.00 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 1, to: 3, order: 1 },
+        { from: 1, to: 4, order: 1 },
+        { from: 2, to: 5, order: 1 },
+        { from: 2, to: 6, order: 1 },
+        { from: 3, to: 7, order: 1 },
+        { from: 4, to: 8, order: 1 },
+        { from: 5, to: 9, order: 1 },
+        { from: 6, to: 10, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "H2B4O7",
+    formula: "H2B4O7",
+    name: "四ホウ酸 (Tetraboric Acid)",
+    geometry: "縮合二環式構造 (B3O3 共有六員環骨格 / B-O 約 1.37 Å)",
+    signature: "B(O-1,O-1,O-1)|B(O-1,O-1,O-1)|B(O-1,O-1,O-1)|B(O-1,O-1,O-1)|H(O-1)|H(O-1)|O(B-1,B-1)|O(B-1,B-1)|O(B-1,B-1)|O(B-1,B-1)|O(B-1,B-1)|O(B-1,H-1)|O(B-1,H-1)",
+    desc: "ホウ酸4分子から5分子の水が脱離して形成される縮合二環式の多ホウ酸骨格だ。ホウ砂（ボラックス）などのホウ酸塩鉱物の基本構造単位であり、糖分子の安定化や原始地球の蒸発岩環境における化学進化に関与する。",
+    model3D: {
+      atoms: [
+        { type: "O", x: 0.00, y: 0.00, z: 0.00 },
+        { type: "B", x: 0.00, y: 1.37, z: 0.00 },
+        { type: "B", x: 0.00, y: -1.37, z: 0.00 },
+        { type: "O", x: -1.19, y: 2.05, z: 0.00 },
+        { type: "O", x: -1.19, y: -2.05, z: 0.00 },
+        { type: "B", x: -2.37, y: 0.00, z: 0.00 },
+        { type: "O", x: 1.19, y: 2.05, z: 0.00 },
+        { type: "O", x: 1.19, y: -2.05, z: 0.00 },
+        { type: "B", x: 2.37, y: 0.00, z: 0.00 },
+        { type: "O", x: -3.74, y: 0.00, z: 0.00 },
+        { type: "O", x: 3.74, y: 0.00, z: 0.00 },
+        { type: "H", x: -4.18, y: 0.85, z: 0.00 },
+        { type: "H", x: 4.18, y: 0.85, z: 0.00 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 1, to: 3, order: 1 },
+        { from: 2, to: 4, order: 1 },
+        { from: 3, to: 5, order: 1 },
+        { from: 4, to: 5, order: 1 },
+        { from: 1, to: 6, order: 1 },
+        { from: 2, to: 7, order: 1 },
+        { from: 6, to: 8, order: 1 },
+        { from: 7, to: 8, order: 1 },
+        { from: 5, to: 9, order: 1 },
+        { from: 8, to: 10, order: 1 },
+        { from: 9, to: 11, order: 1 },
+        { from: 10, to: 12, order: 1 }
+      ]
+    }
+  },
+{
+    id: "H3O",
+    formula: "H3O",
+    name: "オキソニウムラジカル (Oxonium Radical)",
+    geometry: "浅い三角錐構造 (O-H 約 0.98 Å / H-O-H 角 約112°)",
+    signature: "H(O-1)|H(O-1)|H(O-1)|O(H-1,H-1,H-1)",
+    desc: "水分子の酸素原子が励起状態となり、3つ目の水素原子を捕捉して生じる過渡的なオニウムラジカル中間体だ。水素移動反応や還元反応の媒介として働き、他の分子へ水素を受け渡して水へと戻る。",
+    model3D: {
+      atoms: [
+        { type: "O", x: 0.00, y: 0.18, z: 0.00 },
+        { type: "H", x: 0.00, y: -0.18, z: 0.91 },
+        { type: "H", x: -0.79, y: -0.18, z: -0.46 },
+        { type: "H", x: 0.79, y: -0.18, z: -0.46 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 0, to: 3, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "H4N",
+    formula: "H4N",
+    name: "アンモニウムラジカル (Ammonium Radical)",
+    geometry: "正四面体構造 (N-H 約 1.03 Å)",
+    signature: "H(N-1)|H(N-1)|H(N-1)|H(N-1)|N(H-1,H-1,H-1,H-1)",
+    desc: "アンモニアの窒素原子が励起シフトによって4配位となり、水素原子を4つ結合させた高エネルギー中間体だ。極めて不安定なリドベルグ型ラジカルであり、周囲の分子に水素を供給して反応を駆動する。",
+    model3D: {
+      atoms: [
+        { type: "N", x: 0.00, y: 0.00, z: 0.00 },
+        { type: "H", x: 0.59, y: 0.59, z: 0.59 },
+        { type: "H", x: -0.59, y: -0.59, z: 0.59 },
+        { type: "H", x: -0.59, y: 0.59, z: -0.59 },
+        { type: "H", x: 0.59, y: -0.59, z: -0.59 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 0, to: 3, order: 1 },
+        { from: 0, to: 4, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "H4P",
+    formula: "H4P",
+    name: "ホスホラニルラジカル (Phosphoranyl Radical)",
+    geometry: "シーソー型 / 三方両錐構造 (P-H 約 1.44 Å)",
+    signature: "H(P-1)|H(P-1)|H(P-1)|H(P-1)|P(H-1,H-1,H-1,H-1)",
+    desc: "ホスフィンのリン原子が励起して超原子価の4配位状態をとることで生じるリン系ラジカル中間体だ。前生物化学におけるリン酸化反応や高エネルギーリン酸結合形成の途上で過渡的に現れる。",
+    model3D: {
+      atoms: [
+        { type: "P", x: 0.00, y: 0.00, z: 0.00 },
+        { type: "H", x: 0.00, y: 1.44, z: 0.00 },
+        { type: "H", x: 0.00, y: -1.44, z: 0.00 },
+        { type: "H", x: 1.22, y: 0.00, z: 0.70 },
+        { type: "H", x: -1.22, y: 0.00, z: 0.70 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 0, to: 3, order: 1 },
+        { from: 0, to: 4, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "H5SiO5",
+    formula: "H5SiO5",
+    name: "五配位ケイ酸中間体 (Pentacoordinate Silicic Intermediate)",
+    geometry: "三方両錐構造 (超原子価5配位 / Si-O 約 1.70 Å)",
+    signature: "H(O-1)|H(O-1)|H(O-1)|H(O-1)|H(O-1)|O(H-1,Si-1)|O(H-1,Si-1)|O(H-1,Si-1)|O(H-1,Si-1)|O(H-1,Si-1)|Si(O-1,O-1,O-1,O-1,O-1)",
+    desc: "深部熱水環境でオルトケイ酸のケイ素原子が励起し、5つ目のヒドロキシ基を配位させた超原子価中間体だ。ケイ酸塩の脱水縮合や結合組み替え反応において重要な遷移状態モデルとなる。",
+    model3D: {
+      atoms: [
+        { type: "Si", x: 0.00, y: 0.00, z: 0.00 },
+        { type: "O", x: 0.00, y: 1.70, z: 0.00 },
+        { type: "O", x: 0.00, y: -1.70, z: 0.00 },
+        { type: "O", x: 1.66, y: 0.00, z: 0.00 },
+        { type: "O", x: -0.83, y: 0.00, z: 1.44 },
+        { type: "O", x: -0.83, y: 0.00, z: -1.44 },
+        { type: "H", x: 0.85, y: 2.15, z: 0.00 },
+        { type: "H", x: -0.85, y: -2.15, z: 0.00 },
+        { type: "H", x: 2.12, y: 0.84, z: 0.00 },
+        { type: "H", x: -1.29, y: -0.84, z: 1.67 },
+        { type: "H", x: -1.29, y: 0.84, z: -1.67 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 0, to: 3, order: 1 },
+        { from: 0, to: 4, order: 1 },
+        { from: 0, to: 5, order: 1 },
+        { from: 1, to: 6, order: 1 },
+        { from: 2, to: 7, order: 1 },
+        { from: 3, to: 8, order: 1 },
+        { from: 4, to: 9, order: 1 },
+        { from: 5, to: 10, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "H4BO4",
+    formula: "H4BO4",
+    name: "テトラヒドロキシホウ酸中間体 (Tetrahydroxyborate Intermediate)",
+    geometry: "正四面体構造 (sp3 4配位 / B-O 約 1.48 Å)",
+    signature: "B(O-1,O-1,O-1,O-1)|H(O-1)|H(O-1)|H(O-1)|H(O-1)|O(B-1,H-1)|O(B-1,H-1)|O(B-1,H-1)|O(B-1,H-1)",
+    desc: "平面三角形のホウ酸が励起状態で4つ目のヒドロキシ基を取り込み、正四面体型の4配位構造へ変化した活性型ホウ酸種だ。リボースなどの糖骨格とエステル架橋を形成する際の直接の活性種として働く。",
+    model3D: {
+      atoms: [
+        { type: "B", x: 0.00, y: 0.00, z: 0.00 },
+        { type: "O", x: 0.85, y: 0.85, z: 0.85 },
+        { type: "O", x: -0.85, y: -0.85, z: 0.85 },
+        { type: "O", x: -0.85, y: 0.85, z: -0.85 },
+        { type: "O", x: 0.85, y: -0.85, z: -0.85 },
+        { type: "H", x: 1.68, y: 0.48, z: 1.10 },
+        { type: "H", x: -1.68, y: -0.48, z: 1.10 },
+        { type: "H", x: -1.68, y: 0.48, z: -1.10 },
+        { type: "H", x: 1.68, y: -0.48, z: -1.10 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 0, to: 3, order: 1 },
+        { from: 0, to: 4, order: 1 },
+        { from: 1, to: 5, order: 1 },
+        { from: 2, to: 6, order: 1 },
+        { from: 3, to: 7, order: 1 },
+        { from: 4, to: 8, order: 1 }
+      ]
+    }
+  },
+{
+    id: "HN",
+    formula: "HN",
+    name: "イミドゲン / ニトレンラジカル (Imidogen Radical)",
+    geometry: "直線構造 (二原子ラジカル / N-H 約 1.04 Å)",
+    signature: "H(N-1)|N(H-1)",
+    desc: "窒素原子と水素原子が1対1で結合した極めて反応性の高い二原子ラジカル中間体だ。星間空間や熱水プルーム内の光解離過程で生じ、さらなる水素付加によってアミノラジカルやアンモニアへと成長する。",
+    model3D: {
+      atoms: [
+        { type: "N", x: -0.26, y: 0.00, z: 0.00 },
+        { type: "H", x: 0.78, y: 0.00, z: 0.00 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "CH2",
+    formula: "CH2",
+    name: "メチレン / カルベンラジカル (Methylene Radical)",
+    geometry: "広角折れ線構造 (三重項カルベン / 結合角 約134°)",
+    signature: "C(H-1,H-1)|H(C-1)|H(C-1)",
+    desc: "炭素原子に2つの水素原子が結合した最も単純なカルベン中間体だ。2つの不対電子を持つため非常に高い反応性を示し、炭素鎖の伸長反応や環状有機骨格の形成において重要なビルディングブロックとなる。",
+    model3D: {
+      atoms: [
+        { type: "C", x: 0.00, y: 0.21, z: 0.00 },
+        { type: "H", x: -0.99, y: -0.21, z: 0.00 },
+        { type: "H", x: 0.99, y: -0.21, z: 0.00 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "H2P",
+    formula: "H2P",
+    name: "ホスフィノラジカル (Phosphino Radical)",
+    geometry: "折れ線構造 (ラジカル中間体 / 結合角 約92°)",
+    signature: "H(P-1)|H(P-1)|P(H-1,H-1)",
+    desc: "リン原子に2つの水素原子が結合したリン系フリーラジカルだ。亜鉛や鉄の触媒キックによってホスフィンが開裂した際に生じ、有機骨格へリン原子を導入する初期反応を媒介する。",
+    model3D: {
+      atoms: [
+        { type: "P", x: 0.00, y: 0.49, z: 0.00 },
+        { type: "H", x: -1.02, y: -0.50, z: 0.00 },
+        { type: "H", x: 1.02, y: -0.50, z: 0.00 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "HO2",
+    formula: "HO2",
+    name: "ヒドロペルオキシルラジカル (Hydroperoxyl Radical)",
+    geometry: "折れ線構造 (O-O 約 1.33 Å / O-H 約 0.97 Å)",
+    signature: "H(O-1)|O(H-1,O-1)|O(O-1)",
+    desc: "酸素二量体に水素原子が1つ結合した活性酸素種だ。光化学反応や熱水環境での酸化プロセスにおいて重要な役割を果たし、水素原子を1つ受け取ることで過酸化水素へと変化する。",
+    model3D: {
+      atoms: [
+        { type: "O", x: -0.66, y: 0.15, z: 0.00 },
+        { type: "O", x: 0.66, y: -0.05, z: 0.00 },
+        { type: "H", x: 1.05, y: 0.84, z: 0.00 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 1, to: 2, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "H2O2",
+    formula: "H2O2",
+    name: "過酸化水素 (Hydrogen Peroxide)",
+    geometry: "非平面ゴーシュ構造 (二面角 約111° / O-O 約 1.47 Å)",
+    signature: "H(O-1)|H(O-1)|O(H-1,O-1)|O(H-1,O-1)",
+    desc: "2つのヒドロキシラジカルが再結合して生じる最も単純な過酸化物だ。2つのO-H結合がねじれた立体配座をとり、熱水環境における酸化還元サイクルや鉄イオンとのフェントン反応の駆動源となる。",
+    model3D: {
+      atoms: [
+        { type: "O", x: -0.74, y: 0.00, z: 0.00 },
+        { type: "O", x: 0.74, y: 0.00, z: 0.00 },
+        { type: "H", x: -0.96, y: 0.82, z: 0.46 },
+        { type: "H", x: 0.96, y: -0.52, z: 0.79 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 1, to: 3, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "H4N2",
+    formula: "H4N2",
+    name: "ヒドラジン (Hydrazine)",
+    geometry: "ゴーシュ型二三角錐構造 (N-N 約 1.45 Å / N-H 約 1.02 Å)",
+    signature: "H(N-1)|H(N-1)|H(N-1)|H(N-1)|N(H-1,H-1,N-1)|N(H-1,H-1,N-1)",
+    desc: "2つのアミノラジカル（H2N）が窒素-窒素単結合で結びついて生じる窒素水素化物だ。高い還元力と反応エネルギーを持ち、前生物化学における含窒素複素環や核酸塩基前駆体の合成経路に関与する。",
+    model3D: {
+      atoms: [
+        { type: "N", x: -0.72, y: 0.00, z: 0.00 },
+        { type: "N", x: 0.72, y: 0.00, z: 0.00 },
+        { type: "H", x: -1.08, y: 0.82, z: 0.48 },
+        { type: "H", x: -1.08, y: -0.82, z: 0.48 },
+        { type: "H", x: 1.08, y: 0.48, z: -0.82 },
+        { type: "H", x: 1.08, y: -0.82, z: -0.48 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 0, to: 3, order: 1 },
+        { from: 1, to: 4, order: 1 },
+        { from: 1, to: 5, order: 1 }
+      ]
+    }
+  },
+
+{
+    id: "C2H5",
+    formula: "C2H5",
+    name: "エチルラジカル (Ethyl Radical)",
+    geometry: "四面体メチル基 ＋ 平面メチレンラジカル中心 (C-C 約 1.50 Å)",
+    signature: "C(C-1,H-1,H-1)|C(C-1,H-1,H-1,H-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)",
+    desc: "メチルラジカルとメチレンの結合、またはエタンからの水素引き抜きによって生じる2炭素のアルキルラジカルだ。炭素鎖が2個以上へ成長する際の最初の分岐点となり、エタノールやエチルアミンなどの前駆体になる。",
+    model3D: {
+      atoms: [
+        { type: "C", x: -0.75, y: 0.00, z: 0.00 },
+        { type: "C", x: 0.75, y: 0.00, z: 0.00 },
+        { type: "H", x: -1.12, y: 1.03, z: 0.00 },
+        { type: "H", x: -1.12, y: -0.51, z: 0.89 },
+        { type: "H", x: -1.12, y: -0.51, z: -0.89 },
+        { type: "H", x: 1.29, y: 0.94, z: 0.00 },
+        { type: "H", x: 1.29, y: -0.94, z: 0.00 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 0, to: 3, order: 1 },
+        { from: 0, to: 4, order: 1 },
+        { from: 1, to: 5, order: 1 },
+        { from: 1, to: 6, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "C2H6",
+    formula: "C2H6",
+    name: "エタン (Ethane)",
+    geometry: "二四面体ねじれ形構造 (D3d対称 / C-C 約 1.54 Å)",
+    signature: "C(C-1,H-1,H-1,H-1)|C(C-1,H-1,H-1,H-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)",
+    desc: "2つのメチルラジカル（CH3）が炭素-炭素単結合で結びついて生じる最も単純なアルカン二量体だ。2つのメチル基が立体反発を避けてねじれ形配座をとる安定した飽和炭化水素である。",
+    model3D: {
+      atoms: [
+        { type: "C", x: -0.77, y: 0.00, z: 0.00 },
+        { type: "C", x: 0.77, y: 0.00, z: 0.00 },
+        { type: "H", x: -1.14, y: 1.03, z: 0.00 },
+        { type: "H", x: -1.14, y: -0.51, z: 0.89 },
+        { type: "H", x: -1.14, y: -0.51, z: -0.89 },
+        { type: "H", x: 1.14, y: -1.03, z: 0.00 },
+        { type: "H", x: 1.14, y: 0.51, z: -0.89 },
+        { type: "H", x: 1.14, y: 0.51, z: 0.89 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 0, to: 3, order: 1 },
+        { from: 0, to: 4, order: 1 },
+        { from: 1, to: 5, order: 1 },
+        { from: 1, to: 6, order: 1 },
+        { from: 1, to: 7, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "H2NCH2OH",
+    formula: "CH5NO",
+    name: "アミノメタノール (Aminomethanol)",
+    geometry: "四面体炭素中心 (ヘミアミナール構造 / C-N 約 1.45 Å / C-O 約 1.42 Å)",
+    signature: "C(H-1,H-1,N-1,O-1)|H(C-1)|H(C-1)|H(N-1)|H(N-1)|H(O-1)|N(C-1,H-1,H-1)|O(C-1,H-1)",
+    desc: "1つの炭素原子にアミノ基とヒドロキシ基が同時に単結合で結びついたヘミアミナール中間体だ。星間氷や熱水環境でのアミン・アルコールラジカル再結合で生じ、アミノ酸やホルムアミドへ至る前駆体となる。",
+    model3D: {
+      atoms: [
+        { type: "C", x: 0.00, y: 0.25, z: 0.00 },
+        { type: "N", x: -1.18, y: -0.59, z: 0.00 },
+        { type: "O", x: 1.16, y: -0.57, z: 0.00 },
+        { type: "H", x: 0.00, y: 0.88, z: 0.89 },
+        { type: "H", x: 0.00, y: 0.88, z: -0.89 },
+        { type: "H", x: -1.65, y: -0.59, z: 0.89 },
+        { type: "H", x: -1.65, y: -0.59, z: -0.89 },
+        { type: "H", x: 1.96, y: -0.02, z: 0.00 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 0, to: 3, order: 1 },
+        { from: 0, to: 4, order: 1 },
+        { from: 1, to: 5, order: 1 },
+        { from: 1, to: 6, order: 1 },
+        { from: 2, to: 7, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "HOCH2OH",
+    formula: "CH4O2",
+    name: "メタンジオール (Methanediol)",
+    geometry: "四面体炭素中心 (ジェミナルジオール構造 / C-O 約 1.42 Å)",
+    signature: "C(H-1,H-1,O-1,O-1)|H(C-1)|H(C-1)|H(O-1)|H(O-1)|O(C-1,H-1)|O(C-1,H-1)",
+    desc: "メチレン骨格に2つのヒドロキシ基が結合した最も単純なジェミナルジオールだ。水溶液中でホルムアルデヒドが水和した形態と等価であり、単結合の逐次付加による糖類前駆体（ホルモース反応）の起点となる。",
+    model3D: {
+      atoms: [
+        { type: "C", x: 0.00, y: 0.25, z: 0.00 },
+        { type: "O", x: -1.16, y: -0.57, z: 0.00 },
+        { type: "O", x: 1.16, y: -0.57, z: 0.00 },
+        { type: "H", x: 0.00, y: 0.88, z: 0.89 },
+        { type: "H", x: 0.00, y: 0.88, z: -0.89 },
+        { type: "H", x: -1.96, y: -0.02, z: 0.00 },
+        { type: "H", x: 1.96, y: -0.02, z: 0.00 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 0, to: 3, order: 1 },
+        { from: 0, to: 4, order: 1 },
+        { from: 1, to: 5, order: 1 },
+        { from: 2, to: 6, order: 1 }
+      ]
+    }
+  },
+  {
+    id: "H2NCH2SH",
+    formula: "CH5NS",
+    name: "アミノメタンチオール (Aminomethanethiol)",
+    geometry: "四面体炭素中心 (ヘミチオアミナール構造 / C-N 約 1.45 Å / C-S 約 1.82 Å)",
+    signature: "C(H-1,H-1,N-1,S-1)|H(C-1)|H(C-1)|H(N-1)|H(N-1)|H(S-1)|N(C-1,H-1,H-1)|S(C-1,H-1)",
+    desc: "アミノメタノールの酸素が硫黄に置換された含硫黄有機中間体だ。亜鉛ワールドや熱水噴出環境においてアミノラジカルとスルファニルラジカルが炭素骨格へ同時に付加することで生じ、含硫黄アミノ酸の前駆体となる。",
+    model3D: {
+      atoms: [
+        { type: "C", x: 0.00, y: 0.25, z: 0.00 },
+        { type: "N", x: -1.18, y: -0.59, z: 0.00 },
+        { type: "S", x: 1.49, y: -0.80, z: 0.00 },
+        { type: "H", x: 0.00, y: 0.88, z: 0.89 },
+        { type: "H", x: 0.00, y: 0.88, z: -0.89 },
+        { type: "H", x: -1.65, y: -0.59, z: 0.89 },
+        { type: "H", x: -1.65, y: -0.59, z: -0.89 },
+        { type: "H", x: 2.38, y: 0.20, z: 0.00 }
+      ],
+      bonds: [
+        { from: 0, to: 1, order: 1 },
+        { from: 0, to: 2, order: 1 },
+        { from: 0, to: 3, order: 1 },
+        { from: 0, to: 4, order: 1 },
+        { from: 1, to: 5, order: 1 },
+        { from: 1, to: 6, order: 1 },
+        { from: 2, to: 7, order: 1 }
+      ]
+    }
+  },
+
   {
     id: "N2",
     formula: "N2",
@@ -587,29 +1379,6 @@ id: "CHCl3",
     }
   },
  {
-    id: "CH3Br",
-    formula: "CH3Br",
-    name: "ブロモメタン / 臭化メチル (Bromomethane)",
-    geometry: "歪んだ四面体構造 (C3v対称)",
-    signature: "Br(C-1)|C(Br-1,H-1,H-1,H-1)|H(C-1)|H(C-1)|H(C-1)",
-    desc: "メタンの水素1つが臭素に置き換わったハロゲン化アルキルだ。C-Br結合はC-ClやC-Fより長く切れやすいため反応性が高く、有機合成の中間体などとして知られる。オゾン層破壊物質としてモントリオール議定書で規制対象となっている。",
-    model3D: {
-      atoms: [
-        { type: "C", x: 0.00, y: 0.00, z: 0.00 },
-        { type: "Br", x: 1.12, y: 1.12, z: 1.12 },
-        { type: "H", x: -0.63, y: -0.63, z: 0.63 },
-        { type: "H", x: -0.63, y: 0.63, z: -0.63 },
-        { type: "H", x: 0.63, y: -0.63, z: -0.63 }
-      ],
-      bonds: [
-        { from: 0, to: 1, order: 1 },
-        { from: 0, to: 2, order: 1 },
-        { from: 0, to: 3, order: 1 },
-        { from: 0, to: 4, order: 1 }
-      ]
-    }
-  },
-{
     id: "CH2Br2",
     formula: "CH2Br2",
     name: "ジブロモメタン / 臭化メチレン (Dibromomethane)",
@@ -669,29 +1438,6 @@ id: "CHCl3",
         { type: "Br", x: -1.12, y: -1.12, z: 1.12 },
         { type: "Br", x: -1.12, y: 1.12, z: -1.12 },
         { type: "Br", x: 1.12, y: -1.12, z: -1.12 }
-      ],
-      bonds: [
-        { from: 0, to: 1, order: 1 },
-        { from: 0, to: 2, order: 1 },
-        { from: 0, to: 3, order: 1 },
-        { from: 0, to: 4, order: 1 }
-      ]
-    }
-  },
-{
-    id: "CH3I",
-    formula: "CH3I",
-    name: "ヨードメタン / ヨウ化メチル (Iodomethane)",
-    geometry: "歪んだ四面体構造 (C3v対称)",
-    signature: "C(H-1,H-1,H-1,I-1)|H(C-1)|H(C-1)|H(C-1)|I(C-1)",
-    desc: "メタンの水素1つがヨウ素に置き換わった無色の液体だ。C-I結合はハロゲン化アルキルの中で最も長く切れやすいため、有機合成でメチル基を導入する（メチル化）試薬として重宝される。",
-    model3D: {
-      atoms: [
-        { type: "C", x: 0.00, y: 0.00, z: 0.00 },
-        { type: "I", x: 1.24, y: 1.24, z: 1.24 },
-        { type: "H", x: -0.63, y: -0.63, z: 0.63 },
-        { type: "H", x: -0.63, y: 0.63, z: -0.63 },
-        { type: "H", x: 0.63, y: -0.63, z: -0.63 }
       ],
       bonds: [
         { from: 0, to: 1, order: 1 },
@@ -4017,36 +4763,7 @@ id: "CHCl3",
       ]
     }
   },
-  {
-    id: "C2H6",
-    formula: "C2H6",
-    name: "エタン (Ethane)",
-    geometry: "二重四面体・ねじれ形配置",
-    signature: "C(C-1,H-1,H-1,H-1)|C(C-1,H-1,H-1,H-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)",
-    desc: "天然ガスに含まれる第2の炭化水素で、プラスチック原料であるエチレンの供給源だ。中央のC-C単結合は軸回転でき、電子雲の反発を避けるためプロペラのようにねじれて安定する。",
-    model3D: {
-      atoms: [
-        { type: "C", x: -0.77, y: 0.00, z: 0.00 },
-        { type: "C", x: 0.77, y: 0.00, z: 0.00 },
-        { type: "H", x: -1.16, y: -1.02, z: 0.00 },
-        { type: "H", x: -1.16, y: 0.51, z: 0.88 },
-        { type: "H", x: -1.16, y: 0.51, z: -0.88 },
-        { type: "H", x: 1.16, y: 1.02, z: 0.00 },
-        { type: "H", x: 1.16, y: -0.51, z: -0.88 },
-        { type: "H", x: 1.16, y: -0.51, z: 0.88 }
-      ],
-      bonds: [
-        { from: 0, to: 1, order: 1 },
-        { from: 0, to: 2, order: 1 },
-        { from: 0, to: 3, order: 1 },
-        { from: 0, to: 4, order: 1 },
-        { from: 1, to: 5, order: 1 },
-        { from: 1, to: 6, order: 1 },
-        { from: 1, to: 7, order: 1 }
-      ]
-    }
-  },
-  {
+   {
     id: "C2H4",
     formula: "C2H4",
     name: "エチレン (Ethylene)",
@@ -4704,31 +5421,6 @@ id: "CHCl3",
       ]
     }
   },
-{
-    id: "N2H4",
-    formula: "N2H4",
-    name: "ヒドラジン (Hydrazine)",
-    geometry: "ねじれ構造 (ゴーシュ型 / 二面角 約90度)",
-    signature: "H(N-1)|H(N-1)|H(N-1)|H(N-1)|N(H-1,H-1,N-1)|N(H-1,H-1,N-1)",
-    desc: "2つのアミノ基（-NH2）が単結合で結ばれた無色の液体だ。強い還元性を持ち、ボイラーの防食剤や有機合成の還元剤、人工衛星の姿勢制御用推進剤などに利用される。",
-    model3D: {
-      atoms: [
-        { type: "N", x: -0.72, y: 0.00, z: 0.00 },
-        { type: "N", x: 0.72, y: 0.00, z: 0.00 },
-        { type: "H", x: -1.08, y: 0.94, z: 0.00 },
-        { type: "H", x: -1.08, y: -0.47, z: 0.81 },
-        { type: "H", x: 1.08, y: 0.00, z: -0.94 },
-        { type: "H", x: 1.08, y: -0.81, z: 0.47 }
-      ],
-      bonds: [
-        { from: 0, to: 1, order: 1 },
-        { from: 0, to: 2, order: 1 },
-        { from: 0, to: 3, order: 1 },
-        { from: 1, to: 4, order: 1 },
-        { from: 1, to: 5, order: 1 }
-      ]
-    }
-  },
   {
     id: "CH3CN",
     formula: "CH3CN",
@@ -4756,7 +5448,7 @@ id: "CHCl3",
   },
   {
     id: "CH3SH",
-    formula: "CH3SH",
+    formula: "CH4S",
     name: "メタンチオール (Methanethiol)",
     geometry: "四面体＋折れ線構造 (Cs対称)",
     signature: "C(H-1,H-1,H-1,S-1)|H(C-1)|H(C-1)|H(C-1)|H(S-1)|S(C-1,H-1)",
@@ -4906,7 +5598,7 @@ id: "CHCl3",
   },
   {
     id: "CH3OH",
-    formula: "CH3OH",
+    formula: "CH4O",
     name: "メタノール (Methanol)",
     geometry: "四面体メチル基 ＋ ヒドロキシ基(-OH)",
     signature: "C(H-1,H-1,H-1,O-1)|H(C-1)|H(C-1)|H(C-1)|H(O-1)|O(C-1,H-1)",
@@ -5010,34 +5702,7 @@ id: "CHCl3",
       ]
     }
   },
-  {
-    id: "UREA",
-    formula: "CH4N2O",
-    name: "尿素 (Urea)",
-    geometry: "平面ジアミド構造 (CO(NH2)2)",
-    signature: "C(N-1,N-1,O-2)|H(N-1)|H(N-1)|H(N-1)|H(N-1)|N(C-1,H-1,H-1)|N(C-1,H-1,H-1)|O(C-2)",
-    desc: "窒素肥料や保湿クリーム、さらにはディーゼル車の排ガス浄化剤として現代社会を支える分子だ。1828年に無機物から初めて人工合成されたことで「有機物は生命力なしには作れない」という当時の常識を打ち砕いた。",
-    model3D: {
-      atoms: [
-        { type: "C", x: 0.00, y: -0.10, z: 0.00 },
-        { type: "O", x: 0.00, y: -1.32, z: 0.00 },
-        { type: "N", x: -1.18, y: 0.62, z: 0.00 },
-        { type: "N", x: 1.18, y: 0.62, z: 0.00 },
-        { type: "H", x: -2.04, y: 0.10, z: 0.00 },
-        { type: "H", x: -1.18, y: 1.63, z: 0.00 },
-        { type: "H", x: 2.04, y: 0.10, z: 0.00 },
-        { type: "H", x: 1.18, y: 1.63, z: 0.00 }
-      ],
-      bonds: [
-        { from: 0, to: 1, order: 2 },
-        { from: 0, to: 2, order: 1 },
-        { from: 0, to: 3, order: 1 },
-        { from: 2, to: 4, order: 1 }, { from: 2, to: 5, order: 1 },
-        { from: 3, to: 6, order: 1 }, { from: 3, to: 7, order: 1 }
-      ]
-    }
-  },
-   {
+    {
     id: "CH3NH2",
     formula: "CH5N",
     name: "メチルアミン (Methylamine)",
@@ -5247,32 +5912,8 @@ id: "CHCl3",
         { from: 1, to: 2, order: 1 },
         { from: 0, to: 3, order: 1 },
         { from: 0, to: 4, order: 1 },
-        { from: 1, to: 5, order: 1 },
+      { from: 1, to: 5, order: 1 },
         { from: 2, to: 6, order: 1 }
-      ]
-    }
-  },
-
-
-
-  {
-    id: "H2O2",
-    formula: "H2O2",
-    name: "過酸化水素 (Hydrogen Peroxide)",
-    geometry: "開いた本のようなねじれ二面角構造 (約111度)",
-    signature: "H(O-1)|H(O-1)|O(H-1,O-1)|O(H-1,O-1)",
-    desc: "傷口の消毒や漂白剤として身近であり、分解後に水と酸素しか残さないクリーンな酸化剤だ。中央のO-O結合は146kJ/molと非常に弱く、ロケットの推進剤としても利用されるほどのエネルギーを秘めている。",
-    model3D: {
-      atoms: [
-        { type: "O", x: -0.73, y: 0.00, z: 0.00 },
-        { type: "O", x: 0.73, y: 0.00, z: 0.00 },
-        { type: "H", x: -0.98, y: 0.92, z: 0.15 },
-        { type: "H", x: 0.98, y: -0.35, z: -0.88 }
-      ],
-      bonds: [
-        { from: 0, to: 1, order: 1 },
-        { from: 0, to: 2, order: 1 },
-        { from: 1, to: 3, order: 1 }
       ]
     }
   },
@@ -5296,32 +5937,6 @@ id: "CHCl3",
     }
   },
   {
-    id: "CH3SCH3",
-    formula: "C2H6S",
-    name: "ジメチルスルフィド (Dimethyl Sulfide)",
-    geometry: "折れ線形チオエーテル結合 C-S-C",
-    signature: "C(H-1,H-1,H-1,S-1)|C(H-1,H-1,H-1,S-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|S(C-1,C-1)",
-    desc: "海辺の「磯の香り」やトウモロコシの風味を構成する主要な揮発性硫黄化合物だ。海洋の植物プランクトンが大量に放出しており、大気中で酸化されて雲の核となることで地球の気候調節にも一役買っている。",
-    model3D: {
-      atoms: [
-        { type: "S", x: 0.00, y: -0.42, z: 0.00 },
-        { type: "C", x: -1.38, y: 0.48, z: 0.00 },
-        { type: "C", x: 1.38, y: 0.48, z: 0.00 },
-        { type: "H", x: -2.28, y: -0.14, z: 0.00 },
-        { type: "H", x: -1.38, y: 1.12, z: 0.89 },
-        { type: "H", x: -1.38, y: 1.12, z: -0.89 },
-        { type: "H", x: 2.28, y: -0.14, z: 0.00 },
-        { type: "H", x: 1.38, y: 1.12, z: 0.89 },
-        { type: "H", x: 1.38, y: 1.12, z: -0.89 }
-      ],
-      bonds: [
-        { from: 0, to: 1, order: 1 }, { from: 0, to: 2, order: 1 },
-        { from: 1, to: 3, order: 1 }, { from: 1, to: 4, order: 1 }, { from: 1, to: 5, order: 1 },
-        { from: 2, to: 6, order: 1 }, { from: 2, to: 7, order: 1 }, { from: 2, to: 8, order: 1 }
-      ]
-    }
-  },
-   {
     id: "C2H5F",
     formula: "C2H5F",
     name: "フルオロエタン (Fluoroethane)",
@@ -5373,170 +5988,7 @@ id: "CHCl3",
       ]
     }
   },
-  {
-    id: "LACTIC_ACID",
-    formula: "C3H6O3",
-    name: "乳酸 (Lactic Acid)",
-    geometry: "キラル中心を持つ不斉炭素骨格",
-    signature: "C(C-1,H-1,H-1,H-1)|C(C-1,C-1,H-1,O-1)|C(C-1,O-1,O-2)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(O-1)|H(O-1)|O(C-1,H-1)|O(C-1,H-1)|O(C-2)",
-    desc: "ヨーグルトの酸味成分であり、激しい運動時に人間の筋肉内でも生成されるエネルギー代謝の産物だ。中央の炭素は4つの異なるパーツ（-H, -OH, -CH3, -COOH）と結ばれた「不斉炭素原子」であり、右手と左手のような光学異性体を持つ。",
-    model3D: {
-      atoms: [
-        { type: "C", x: -0.06, y: -0.22, z: 0.28 },
-        { type: "C", x: -1.41, y: 0.44, z: -0.05 },
-        { type: "C", x: 1.15, y: 0.58, z: -0.19 },
-        { type: "O", x: 0.05, y: -1.44, z: -0.46 },
-        { type: "O", x: 2.30, y: 0.21, z: 0.21 },
-        { type: "O", x: 0.98, y: 1.54, z: -0.89 },
-        { type: "H", x: -0.05, y: -0.45, z: 1.35 },
-        { type: "H", x: -1.42, y: 1.39, z: 0.48 },
-        { type: "H", x: -1.53, y: 0.65, z: -1.11 },
-        { type: "H", x: -2.25, y: -0.19, z: 0.23 },
-        { type: "H", x: 0.93, y: -1.78, z: -0.43 },
-        { type: "H", x: 3.01, y: 0.77, z: -0.08 }
-      ],
-      bonds: [
-        { from: 0, to: 1, order: 1 }, { from: 0, to: 2, order: 1 },
-        { from: 0, to: 3, order: 1 }, { from: 2, to: 4, order: 1 }, { from: 2, to: 5, order: 2 },
-        { from: 0, to: 6, order: 1 }, { from: 1, to: 7, order: 1 }, { from: 1, to: 8, order: 1 },
-        { from: 1, to: 9, order: 1 }, { from: 3, to: 10, order: 1 }, { from: 4, to: 11, order: 1 }
-      ]
-    }
-  },
-{
-    id: "VANILLIN",
-    formula: "C8H8O3",
-    name: "バニリン (Vanillin)",
-    geometry: "三置換ベンゼン環平面構造",
-    signature: "C(C-1,C-1,C-2)|C(C-1,C-2,H-1)|C(C-1,C-2,H-1)|C(C-1,C-2,H-1)|C(C-1,C-2,O-1)|C(C-1,C-2,O-1)|C(C-1,H-1,O-2)|C(H-1,H-1,H-1,O-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(O-1)|O(C-1,C-1)|O(C-1,H-1)|O(C-2)",
-    desc: "バニラビーンズの甘い香りの正体だ。強固なベンゼン環（フェニル基）をベースに、アルデヒド基（-CHO）、ヒドロキシ基（-OH）、メトキシ基（-OCH3）という3種類の異なる官能基が絶妙なバランスで配置されている。",
-    model3D: {
-      atoms: [
-        { type: "C", x: 0.05, y: -0.32, z: 0.00 },
-        { type: "C", x: -0.73, y: -1.48, z: 0.00 },
-        { type: "C", x: -2.12, y: -1.33, z: 0.00 },
-        { type: "C", x: -2.71, y: -0.05, z: 0.00 },
-        { type: "C", x: -1.94, y: 1.11, z: 0.00 },
-        { type: "C", x: -0.56, y: 0.98, z: 0.00 },
-        { type: "C", x: 1.54, y: -0.52, z: 0.00 },
-        { type: "O", x: 0.17, y: 2.15, z: 0.00 },
-        { type: "O", x: -4.06, y: 0.07, z: 0.00 },
-        { type: "O", x: 2.21, y: -1.53, z: 0.00 },
-        { type: "C", x: 1.59, y: 2.10, z: 0.00 },
-        { type: "H", x: -0.28, y: -2.46, z: 0.00 },
-        { type: "H", x: -2.74, y: -2.21, z: 0.00 },
-        { type: "H", x: -2.39, y: 2.09, z: 0.00 },
-        { type: "H", x: 1.99, y: 0.49, z: 0.00 },
-        { type: "H", x: -4.37, y: 0.98, z: 0.00 },
-        { type: "H", x: 1.96, y: 1.58, z: -0.89 },
-        { type: "H", x: 1.96, y: 1.58, z: 0.89 },
-        { type: "H", x: 1.95, y: 3.12, z: 0.00 }
-      ],
-      bonds: [
-        { from: 0, to: 1, order: 2 }, { from: 1, to: 2, order: 1 }, { from: 2, to: 3, order: 2 },
-        { from: 3, to: 4, order: 1 }, { from: 4, to: 5, order: 2 }, { from: 5, to: 0, order: 1 },
-        { from: 0, to: 6, order: 1 }, { from: 5, to: 7, order: 1 }, { from: 3, to: 8, order: 1 },
-        { from: 6, to: 9, order: 2 }, { from: 7, to: 10, order: 1 },
-        { from: 1, to: 11, order: 1 }, { from: 2, to: 12, order: 1 }, { from: 4, to: 13, order: 1 },
-        { from: 6, to: 14, order: 1 }, { from: 8, to: 15, order: 1 },
-        { from: 10, to: 16, order: 1 }, { from: 10, to: 17, order: 1 }, { from: 10, to: 18, order: 1 }
-      ]
-    }
-  },
-  {
-    id: "SALICYLIC_ACID",
-    formula: "C7H6O3",
-    name: "サリチル酸 (Salicylic Acid)",
-    geometry: "分子内水素結合を形成する芳香族化合物",
-    signature: "C(C-1,C-1,C-2)|C(C-1,C-2,H-1)|C(C-1,C-2,H-1)|C(C-1,C-2,H-1)|C(C-1,C-2,H-1)|C(C-1,C-2,O-1)|C(C-1,O-1,O-2)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(O-1)|H(O-1)|O(C-1,H-1)|O(C-1,H-1)|O(C-2)",
-    desc: "ヤナギの樹皮から発見され、古代から鎮痛解熱薬として使われてきた分子だ。隣り合う-OH基と-COOH基の間で強い「分子内水素結合」を形成しており、これが特有の酸性の強さと薬理作用を生み出している。",
-    model3D: {
-      atoms: [
-        { type: "C", x: 0.17, y: 0.44, z: 0.00 },
-        { type: "C", x: 0.81, y: -0.79, z: 0.00 },
-        { type: "C", x: 0.07, y: -1.97, z: 0.00 },
-        { type: "C", x: -1.32, y: -1.91, z: 0.00 },
-        { type: "C", x: -1.97, y: -0.69, z: 0.00 },
-        { type: "C", x: -1.22, y: 0.48, z: 0.00 },
-        { type: "C", x: 0.98, y: 1.70, z: 0.00 },
-        { type: "O", x: 2.15, y: -0.91, z: 0.00 },
-        { type: "O", x: 2.19, y: 1.63, z: 0.00 },
-        { type: "O", x: 0.36, y: 2.89, z: 0.00 },
-        { type: "H", x: 0.59, y: -2.92, z: 0.00 },
-        { type: "H", x: -1.89, y: -2.83, z: 0.00 },
-        { type: "H", x: -3.05, y: -0.66, z: 0.00 },
-        { type: "H", x: -1.72, y: 1.44, z: 0.00 },
-        { type: "H", x: 2.60, y: -0.06, z: 0.00 },
-        { type: "H", x: 0.99, y: 3.61, z: 0.00 }
-      ],
-      bonds: [
-        { from: 0, to: 1, order: 2 }, { from: 1, to: 2, order: 1 }, { from: 2, to: 3, order: 2 },
-        { from: 3, to: 4, order: 1 }, { from: 4, to: 5, order: 2 }, { from: 5, to: 0, order: 1 },
-        { from: 0, to: 6, order: 1 }, { from: 1, to: 7, order: 1 },
-        { from: 6, to: 8, order: 2 }, { from: 6, to: 9, order: 1 },
-        { from: 2, to: 10, order: 1 }, { from: 3, to: 11, order: 1 },
-        { from: 4, to: 12, order: 1 }, { from: 5, to: 13, order: 1 },
-        { from: 7, to: 14, order: 1 }, { from: 9, to: 15, order: 1 }
-      ]
-    }
-  },
-  {
-    id: "MENTHOL",
-    formula: "C10H20O",
-    name: "メントール (Menthol)",
-    geometry: "いす型シクロヘキサン誘導体",
-    signature: "C(C-1,C-1,C-1,H-1)|C(C-1,C-1,C-1,H-1)|C(C-1,C-1,C-1,H-1)|C(C-1,C-1,H-1,H-1)|C(C-1,C-1,H-1,H-1)|C(C-1,C-1,H-1,H-1)|C(C-1,C-1,H-1,O-1)|C(C-1,H-1,H-1,H-1)|C(C-1,H-1,H-1,H-1)|C(C-1,H-1,H-1,H-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(O-1)|O(C-1,H-1)",
-    desc: "ハッカやミントの爽快感をもたらす成分だ。シクロヘキサン（六角形の単結合リング）を基本骨格とし、そこにメチル基、イソプロピル基、ヒドロキシ基が立体的に配置された、パズルとして非常に組みがいのある中規模分子である。",
-    model3D: {
-      atoms: [
-        { type: "C", x: 0.12, y: -0.66, z: 0.19 },
-        { type: "C", x: 1.10, y: 0.44, z: -0.23 },
-        { type: "C", x: 0.45, y: 1.83, z: -0.06 },
-        { type: "C", x: -0.89, y: 1.81, z: -0.80 },
-        { type: "C", x: -1.86, y: 0.71, z: -0.38 },
-        { type: "C", x: -1.22, y: -0.68, z: -0.56 },
-        { type: "C", x: 0.77, y: -2.01, z: -0.16 },
-        { type: "C", x: -2.85, y: 0.78, z: 0.78 },
-        { type: "C", x: -2.31, y: 0.81, z: 2.21 },
-        { type: "C", x: -3.95, y: 1.81, z: 0.56 },
-        { type: "O", x: 1.40, y: 0.28, z: -1.63 },
-        { type: "H", x: 0.00, y: -0.55, z: 1.28 },
-        { type: "H", x: 2.05, y: 0.38, z: 0.31 },
-        { type: "H", x: 1.15, y: 2.62, z: -0.37 },
-        { type: "H", x: 0.28, y: 2.02, z: 1.01 },
-        { type: "H", x: -0.72, y: 1.68, z: -1.88 },
-        { type: "H", x: -1.33, y: 2.80, z: -0.65 },
-        { type: "H", x: -1.05, y: -0.87, z: -1.63 },
-        { type: "H", x: -1.93, y: -1.45, z: -0.25 },
-        { type: "H", x: 1.76, y: -2.06, z: 0.29 },
-        { type: "H", x: 0.16, y: -2.81, z: 0.26 },
-        { type: "H", x: 0.88, y: -2.17, z: -1.24 },
-        { type: "H", x: -3.28, y: -0.21, z: 0.68 },
-        { type: "H", x: -3.05, y: 0.01, z: 2.21 },
-        { type: "H", x: -2.78, y: 1.77, z: 2.30 },
-        { type: "H", x: -1.45, y: 0.67, z: 2.74 },
-        { type: "H", x: -4.75, y: 1.78, z: 1.29 },
-        { type: "H", x: -3.56, y: 2.82, z: 0.66 },
-        { type: "H", x: -4.39, y: 1.66, z: -0.43 },
-        { type: "H", x: 2.22, y: 0.77, z: -1.78 },
-        { type: "H", x: -2.41, y: 0.83, z: -1.31 }
-      ],
-      bonds: [
-        { from: 0, to: 1, order: 1 }, { from: 1, to: 2, order: 1 }, { from: 2, to: 3, order: 1 },
-        { from: 3, to: 4, order: 1 }, { from: 4, to: 5, order: 1 }, { from: 5, to: 0, order: 1 },
-        { from: 0, to: 6, order: 1 }, { from: 4, to: 7, order: 1 }, { from: 7, to: 8, order: 1 },
-        { from: 7, to: 9, order: 1 }, { from: 1, to: 10, order: 1 },
-        { from: 0, to: 11, order: 1 }, { from: 1, to: 12, order: 1 }, { from: 2, to: 13, order: 1 },
-        { from: 2, to: 14, order: 1 }, { from: 3, to: 15, order: 1 }, { from: 3, to: 16, order: 1 },
-        { from: 5, to: 17, order: 1 }, { from: 5, to: 18, order: 1 }, { from: 6, to: 19, order: 1 },
-        { from: 6, to: 20, order: 1 }, { from: 6, to: 21, order: 1 }, { from: 7, to: 22, order: 1 },
-        { from: 8, to: 23, order: 1 }, { from: 8, to: 24, order: 1 }, { from: 8, to: 25, order: 1 },
-        { from: 9, to: 26, order: 1 }, { from: 9, to: 27, order: 1 }, { from: 9, to: 28, order: 1 },
-        { from: 10, to: 29, order: 1 }, { from: 4, to: 30, order: 1 }
-      ]
-    }
-  },
-
+ 
 {
     id: "C4H7NO4",
     formula: "C4H7NO4",
@@ -5731,83 +6183,6 @@ id: "CHCl3",
     }
   },
 
-{
-    id: "C3H7NO2",
-    formula: "C3H7NO2",
-    name: "アラニン (Alanine)",
-    geometry: "主鎖アミノ酸骨格 + メチル側鎖",
-    signature: "C(C-1,C-1,H-1,N-1)|C(C-1,H-1,H-1,H-1)|C(C-1,O-1,O-2)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(N-1)|H(N-1)|H(O-1)|N(C-1,H-1,H-1)|O(C-1,H-1)|O(C-2)",
-    desc: "メチル基(-CH3)を側鎖に持つシンプルな中性アミノ酸だ。タンパク質合成だけでなく、ピルビン酸と行き来しながら糖や窒素の代謝にも関わる。",
-    model3D: {
-      atoms: [
-        { type: "C", x: 0.00, y: 0.00, z: 0.00 },
-        { type: "C", x: 1.25, y: 0.85, z: 0.00 },
-        { type: "C", x: -1.25, y: 0.85, z: 0.00 },
-        { type: "N", x: 0.00, y: -1.40, z: 0.00 },
-        { type: "H", x: 0.00, y: 0.45, z: 1.00 },
-        { type: "O", x: 2.35, y: 0.25, z: 0.00 },
-        { type: "O", x: 1.25, y: 2.15, z: 0.00 },
-        { type: "H", x: -2.15, y: 0.25, z: 0.00 },
-        { type: "H", x: -1.25, y: 1.50, z: 0.88 },
-        { type: "H", x: -1.25, y: 1.50, z: -0.88 },
-        { type: "H", x: 0.85, y: -1.85, z: 0.40 },
-        { type: "H", x: -0.85, y: -1.85, z: -0.40 },
-        { type: "H", x: 1.25, y: 2.65, z: 0.82 }
-      ],
-      bonds: [
-        { from: 0, to: 1, order: 1 },
-        { from: 0, to: 2, order: 1 },
-        { from: 0, to: 3, order: 1 },
-        { from: 0, to: 4, order: 1 },
-        { from: 1, to: 5, order: 2 },
-        { from: 1, to: 6, order: 1 },
-        { from: 2, to: 7, order: 1 },
-        { from: 2, to: 8, order: 1 },
-        { from: 2, to: 9, order: 1 },
-        { from: 3, to: 10, order: 1 },
-        { from: 3, to: 11, order: 1 },
-        { from: 6, to: 12, order: 1 }
-      ]
-    }
-  },
-
-{
-    id: "C3H6O3",
-    formula: "C3H6O3",
-    name: "乳酸 (Lactic Acid)",
-    geometry: "α-ヒドロキシ酸骨格（メチル基 + ヒドロキシ基 + カルボキシ基）",
-    signature: "C(C-1,C-1,H-1,O-1)|C(C-1,H-1,H-1,H-1)|C(C-1,O-1,O-2)|H(C-1)|H(C-1)|H(C-1)|H(C-1)|H(O-1)|H(O-1)|O(C-1,H-1)|O(C-1,H-1)|O(C-2)",
-    desc: "ピルビン酸とも関わるα-ヒドロキシ酸だ。嫌気的代謝や発酵などの文脈で知られ、生体内でのエネルギー代謝や酸塩基バランスにも関わる。",
-    model3D: {
-      atoms: [
-        { type: "C", x: -1.30, y: 0.70, z: 0.00 },
-        { type: "C", x: 0.00, y: 0.00, z: 0.00 },
-        { type: "C", x: 1.30, y: 0.70, z: 0.00 },
-        { type: "O", x: 0.00, y: -1.30, z: 0.00 },
-        { type: "O", x: 2.38, y: 0.10, z: 0.00 },
-        { type: "O", x: 1.30, y: 2.02, z: 0.00 },
-        { type: "H", x: -1.30, y: 1.78, z: 0.00 },
-        { type: "H", x: -1.85, y: 0.35, z: 0.88 },
-        { type: "H", x: -1.85, y: 0.35, z: -0.88 },
-        { type: "H", x: 0.00, y: 0.45, z: 1.00 },
-        { type: "H", x: -0.85, y: -1.75, z: 0.00 },
-        { type: "H", x: 2.18, y: 2.42, z: 0.00 }
-      ],
-      bonds: [
-        { from: 0, to: 1, order: 1 },
-        { from: 1, to: 2, order: 1 },
-        { from: 1, to: 3, order: 1 },
-        { from: 2, to: 4, order: 2 },
-        { from: 2, to: 5, order: 1 },
-        { from: 0, to: 6, order: 1 },
-        { from: 0, to: 7, order: 1 },
-        { from: 0, to: 8, order: 1 },
-        { from: 1, to: 9, order: 1 },
-        { from: 3, to: 10, order: 1 },
-        { from: 5, to: 11, order: 1 }
-      ]
-    }
-  },
 
 {
     id: "C5H10N2O3",
@@ -5863,47 +6238,6 @@ id: "CHCl3",
     }
   },
 
-{
-    id: "C3H7NO2S",
-    formula: "C3H7NO2S",
-    name: "システイン (Cysteine)",
-    geometry: "主鎖アミノ酸骨格 + メルカプトメチル側鎖",
-    signature: "C(C-1,C-1,H-1,N-1)|C(C-1,H-1,H-1,S-1)|C(C-1,O-1,O-2)|H(C-1)|H(C-1)|H(C-1)|H(N-1)|H(N-1)|H(O-1)|H(S-1)|N(C-1,H-1,H-1)|O(C-1,H-1)|O(C-2)|S(C-1,H-1)",
-    desc: "側鎖にチオール基(-SH)を持つ含硫アミノ酸だ。酸化還元や金属配位に関わり、タンパク質中でジスルフィド結合(-S-S-)を作る要にもなる。",
-    model3D: {
-      atoms: [
-        { type: "C", x: 0.00, y: 0.00, z: 0.00 },
-        { type: "C", x: 1.25, y: 0.85, z: 0.00 },
-        { type: "C", x: -1.25, y: 0.85, z: 0.00 },
-        { type: "N", x: 0.00, y: -1.40, z: 0.00 },
-        { type: "H", x: 0.00, y: 0.45, z: 1.00 },
-        { type: "O", x: 2.35, y: 0.25, z: 0.00 },
-        { type: "O", x: 1.25, y: 2.15, z: 0.00 },
-        { type: "S", x: -2.65, y: 0.00, z: 0.00 },
-        { type: "H", x: -1.25, y: 1.50, z: 0.88 },
-        { type: "H", x: -1.25, y: 1.50, z: -0.88 },
-        { type: "H", x: 0.85, y: -1.85, z: 0.40 },
-        { type: "H", x: -0.85, y: -1.85, z: -0.40 },
-        { type: "H", x: 1.25, y: 2.65, z: 0.82 },
-        { type: "H", x: -3.55, y: 0.85, z: 0.00 }
-      ],
-      bonds: [
-        { from: 0, to: 1, order: 1 },
-        { from: 0, to: 2, order: 1 },
-        { from: 0, to: 3, order: 1 },
-        { from: 0, to: 4, order: 1 },
-        { from: 1, to: 5, order: 2 },
-        { from: 1, to: 6, order: 1 },
-        { from: 2, to: 7, order: 1 },
-        { from: 2, to: 8, order: 1 },
-        { from: 2, to: 9, order: 1 },
-        { from: 3, to: 10, order: 1 },
-        { from: 3, to: 11, order: 1 },
-        { from: 6, to: 12, order: 1 },
-        { from: 7, to: 13, order: 1 }
-      ]
-    }
-  },
 
 {
     id: "C4H8N2O3",
@@ -5953,47 +6287,6 @@ id: "CHCl3",
     }
   },
 
-{
-    id: "C3H7NO3",
-    formula: "C3H7NO3",
-    name: "セリン (Serine)",
-    geometry: "主鎖アミノ酸骨格 + ヒドロキシメチル側鎖",
-    signature: "C(C-1,C-1,H-1,N-1)|C(C-1,H-1,H-1,O-1)|C(C-1,O-1,O-2)|H(C-1)|H(C-1)|H(C-1)|H(N-1)|H(N-1)|H(O-1)|H(O-1)|N(C-1,H-1,H-1)|O(C-1,H-1)|O(C-1,H-1)|O(C-2)",
-    desc: "側鎖にヒドロキシ基(-OH)を持つ中性アミノ酸だ。タンパク質中のリン酸化サイトや一炭素代謝、生体膜成分の合成など幅広い役割を担う。",
-    model3D: {
-      atoms: [
-        { type: "C", x: 0.00, y: 0.00, z: 0.00 },
-        { type: "C", x: 1.25, y: 0.85, z: 0.00 },
-        { type: "C", x: -1.25, y: 0.85, z: 0.00 },
-        { type: "N", x: 0.00, y: -1.40, z: 0.00 },
-        { type: "H", x: 0.00, y: 0.45, z: 1.00 },
-        { type: "O", x: 2.35, y: 0.25, z: 0.00 },
-        { type: "O", x: 1.25, y: 2.15, z: 0.00 },
-        { type: "O", x: -2.40, y: 0.15, z: 0.00 },
-        { type: "H", x: -1.25, y: 1.50, z: 0.88 },
-        { type: "H", x: -1.25, y: 1.50, z: -0.88 },
-        { type: "H", x: 0.85, y: -1.85, z: 0.40 },
-        { type: "H", x: -0.85, y: -1.85, z: -0.40 },
-        { type: "H", x: 1.25, y: 2.65, z: 0.82 },
-        { type: "H", x: -3.15, y: 0.72, z: 0.00 }
-      ],
-      bonds: [
-        { from: 0, to: 1, order: 1 },
-        { from: 0, to: 2, order: 1 },
-        { from: 0, to: 3, order: 1 },
-        { from: 0, to: 4, order: 1 },
-        { from: 1, to: 5, order: 2 },
-        { from: 1, to: 6, order: 1 },
-        { from: 2, to: 7, order: 1 },
-        { from: 2, to: 8, order: 1 },
-        { from: 2, to: 9, order: 1 },
-        { from: 3, to: 10, order: 1 },
-        { from: 3, to: 11, order: 1 },
-        { from: 6, to: 12, order: 1 },
-        { from: 7, to: 13, order: 1 }
-      ]
-    }
-  },
 
 {
     id: "C4H9NO3",
@@ -8369,30 +8662,7 @@ id: "C17H21NO4_COCAINE",
       ]
     }
   },
-  {
-    id: "Ca(OH)2",
-    formula: "Ca(OH)2",
-    name: "水酸化カルシウム (Calcium Hydroxide)",
-    geometry: "直線構造 (気相モノマー / H-O-Ca-O-H)",
-    signature: "Ca(O-1,O-1)|H(O-1)|H(O-1)|O(Ca-1,H-1)|O(Ca-1,H-1)",
-    desc: "消石灰として知られる白色粉末で、水溶液は二酸化炭素を検出する「石灰水」となる。酸性土壌の中和剤や漆喰の原料、こんにゃくの凝固剤など幅広い用途を持つ。",
-    model3D: {
-      atoms: [
-        { type: "Ca", x: 0.0, y: 0.0, z: 0.0 },
-        { type: "O", x: -2.10, y: 0.0, z: 0.0 },
-        { type: "O", x: 2.10, y: 0.0, z: 0.0 },
-        { type: "H", x: -3.06, y: 0.0, z: 0.0 },
-        { type: "H", x: 3.06, y: 0.0, z: 0.0 }
-      ],
-      bonds: [
-        { from: 0, to: 1, order: 1 },
-        { from: 0, to: 2, order: 1 },
-        { from: 1, to: 3, order: 1 },
-        { from: 2, to: 4, order: 1 }
-      ]
-    }
-  },
-  {
+   {
     id: "CaS",
     formula: "CaS",
     name: "硫化カルシウム (Calcium Sulfide)",
@@ -8733,34 +9003,7 @@ id: "C17H21NO4_COCAINE",
       ]
     }
   },
-  {
-    id: "Al(OH)3",
-    formula: "Al(OH)3",
-    name: "水酸化アルミニウム (Aluminum Hydroxide)",
-    geometry: "平面三角形水酸化物構造 (Al(-O-H)3 / 結合角 120度)",
-    signature: "Al(O-1,O-1,O-1)|H(O-1)|H(O-1)|H(O-1)|O(Al-1,H-1)|O(Al-1,H-1)|O(Al-1,H-1)",
-    desc: "酸にも強塩基にも溶ける代表的な両性水酸化物だ。胃酸を中和する制酸剤として医薬品に配合されるほか、加熱で水を放出する性質を活かしてプラスチックの難燃剤にも利用される。",
-    model3D: {
-      atoms: [
-        { type: "Al", x: 0.0, y: 0.0, z: 0.0 },
-        { type: "O", x: 0.0, y: 1.72, z: 0.0 },
-        { type: "O", x: -1.49, y: -0.86, z: 0.0 },
-        { type: "O", x: 1.49, y: -0.86, z: 0.0 },
-        { type: "H", x: 0.83, y: 2.20, z: 0.0 },
-        { type: "H", x: -2.32, y: -0.38, z: 0.0 },
-        { type: "H", x: 1.49, y: -1.82, z: 0.0 }
-      ],
-      bonds: [
-        { from: 0, to: 1, order: 1 },
-        { from: 0, to: 2, order: 1 },
-        { from: 0, to: 3, order: 1 },
-        { from: 1, to: 4, order: 1 },
-        { from: 2, to: 5, order: 1 },
-        { from: 3, to: 6, order: 1 }
-      ]
-    }
-  },
-  {
+    {
     id: "Al2S3",
     formula: "Al2S3",
     name: "硫化アルミニウム (Aluminum Sulfide)",
@@ -9839,29 +10082,7 @@ id: "C17H21NO4_COCAINE",
       ]
     }
   },
-  {
-    id: "Zn(OH)2",
-    formula: "Zn(OH)2",
-    name: "水酸化亜鉛 (Zinc Hydroxide)",
-    geometry: "直線Zn中心＋折れ線OH構造 (H-O-Zn-O-H)",
-    signature: "H(O-1)|H(O-1)|O(H-1,Zn-1)|O(H-1,Zn-1)|Zn(O-1,O-1)",
-    desc: "酸にも強塩基にも溶ける両性水酸化物の代表格だ。亜鉛イオンを含む水溶液に塩基を加えると白色沈殿として生じ、さらに過剰の塩基を加えると錯イオンを作って再び溶解する性質を持つ。",
-    model3D: {
-      atoms: [
-        { type: "Zn", x: 0.0, y: 0.0, z: 0.0 },
-        { type: "O", x: -1.80, y: 0.0, z: 0.0 },
-        { type: "O", x: 1.80, y: 0.0, z: 0.0 },
-        { type: "H", x: -2.42, y: 0.73, z: 0.0 },
-        { type: "H", x: 2.42, y: -0.73, z: 0.0 }
-      ],
-      bonds: [
-        { from: 0, to: 1, order: 1 },
-        { from: 0, to: 2, order: 1 },
-        { from: 1, to: 3, order: 1 },
-        { from: 2, to: 4, order: 1 }
-      ]
-    }
-  },
+
   {
     id: "ZnCO3",
     formula: "ZnCO3",
@@ -14575,33 +14796,6 @@ id: "C17H21NO4_COCAINE",
         { from: 5, to: 12, order: 1 },
         { from: 5, to: 13, order: 1 },
         { from: 5, to: 14, order: 1 }
-      ]
-    }
-  },
-{
-    id: "B(OH)3",
-    formula: "B(OH)3",
-    name: "ホウ酸 / オルトホウ酸 (Boric Acid)",
-    geometry: "平面三角形プロペラ構造 (C3h対称)",
-    signature: "B(O-1,O-1,O-1)|H(O-1)|H(O-1)|H(O-1)|O(B-1,H-1)|O(B-1,H-1)|O(B-1,H-1)",
-    desc: "水酸化アルミニウム（Al(OH)3）の中心原子をホウ素に同価置換した弱酸だ。防腐剤・眼科用洗浄液・スライム作りの架橋剤から原子炉の中性子吸収材まで幅広く利用される。",
-    model3D: {
-      atoms: [
-        { type: "B", x: 0.0, y: 0.0, z: 0.0 },
-        { type: "O", x: 0.0, y: 1.37, z: 0.0 },
-        { type: "O", x: 1.19, y: -0.69, z: 0.0 },
-        { type: "O", x: -1.19, y: -0.69, z: 0.0 },
-        { type: "H", x: 0.82, y: 1.88, z: 0.0 },
-        { type: "H", x: 1.22, y: -1.65, z: 0.0 },
-        { type: "H", x: -2.04, y: -0.23, z: 0.0 }
-      ],
-      bonds: [
-        { from: 0, to: 1, order: 1 },
-        { from: 0, to: 2, order: 1 },
-        { from: 0, to: 3, order: 1 },
-        { from: 1, to: 4, order: 1 },
-        { from: 2, to: 5, order: 1 },
-        { from: 3, to: 6, order: 1 }
       ]
     }
   },
