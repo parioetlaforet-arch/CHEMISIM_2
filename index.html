@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -1267,6 +1268,25 @@ function stepSimulation() {
         state.worldDepth = Number(e.target.value);
         if (vl) vl.textContent = String(state.worldDepth);
       });
+    }
+  }
+  if (state.perspBoost === undefined) state.perspBoost = 1.3;
+  if (!document.getElementById("ctrl-persp-boost")) {
+    const depthWrap = document.getElementById("ctrl-world-depth");
+    if (depthWrap && depthWrap.parentElement) {
+      const pWrap = document.createElement("div");
+      pWrap.id = "ctrl-persp-boost";
+      pWrap.style.cssText = "margin-top:4px;padding:4px 6px;background:rgba(15,23,42,0.75);border:1px solid rgba(56,189,248,0.25);border-radius:4px;font:11px monospace;color:#cbd5e1;display:flex;align-items:center;gap:6px;";
+      pWrap.innerHTML = '<span>PERSP(3D):</span><input id="slider-persp-boost" type="range" min="1.0" max="2.5" step="0.1" value="' + state.perspBoost.toFixed(1) + '" style="flex:1;cursor:pointer;"><span id="val-persp-boost">' + state.perspBoost.toFixed(1) + '</span>';
+      depthWrap.insertAdjacentElement("afterend", pWrap);
+      const pSl = document.getElementById("slider-persp-boost");
+      const pVl = document.getElementById("val-persp-boost");
+      if (pSl) {
+        pSl.addEventListener("input", (e) => {
+          state.perspBoost = Number(e.target.value);
+          if (pVl) pVl.textContent = state.perspBoost.toFixed(1);
+        });
+      }
     }
   }
   const halfDepth = Math.max(5, state.worldDepth * 0.5);
@@ -2598,9 +2618,12 @@ function render() {  const cw = canvas.width;
   const THERMAL_LAYER_ALPHAS = ["rgba(251, 191, 36, 0.36)", "rgba(251, 191, 36, 0.68)", "rgba(251, 191, 36, 0.94)"];
   const EXCITE_LAYER_ALPHAS = ["rgba(56, 189, 248, 0.42)", "rgba(96, 165, 250, 0.78)", "rgba(192, 132, 252, 0.98)"];
 
+const perspBoost = Math.max(1.0, Math.min(2.5, state.perspBoost ?? 1.3));
+  const minProjScale = Math.max(0.22, 0.62 - (perspBoost - 1.0) * 0.26);
+  const maxProjScale = 1.85 + (perspBoost - 1.0) * 1.15;
   const wDepth = Math.max(MIN_RENDER_DEPTH, state.worldDepth || DEFAULT_RENDER_DEPTH);
   const halfRenderDepth = wDepth * 0.5;
-  const WORLD_CAM_Z = halfRenderDepth + FRONT_CAM_CLEARANCE;
+  const WORLD_CAM_Z = halfRenderDepth * (2.35 / perspBoost) + 45;
 
   // 論理水槽の基準外枠（z = 0 基準面）
   ctx.strokeStyle = WIRE_OUTER_STROKE;
@@ -2664,9 +2687,11 @@ function render() {  const cw = canvas.width;
     if (g.x + radius < viewMinX || g.x - radius > viewMaxX ||
         g.y + radius < viewMinY || g.y - radius > viewMaxY) continue;
 
+  const gxProj = halfW + (g.x - halfW) * gScale;
+    const gyProj = halfH + (g.y - halfH) * gScale;
     const depthAlphaFactor = Math.max(0.45, Math.min(1.15, 0.85 + (gz / wDepth) * 0.55));
     const innerRadius = Math.max(2, GEYSER_INNER_RADIUS * apertureFactor * gScale);
-    const grad = ctx.createRadialGradient(g.x, g.y, innerRadius, g.x, g.y, radius);
+    const grad = ctx.createRadialGradient(gxProj, gyProj, innerRadius, gxProj, gyProj, radius);
     const coreAlpha = Math.min(0.75, (0.15 + g.activity * 0.45) * Math.min(1.2, g.power + 0.3) * depthAlphaFactor);
     const midAlpha = coreAlpha * 0.30;
 
@@ -2679,7 +2704,7 @@ function render() {  const cw = canvas.width;
     grad.addColorStop(1, "rgba(7, 11, 20, 0)");
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(g.x, g.y, radius, 0, TWO_PI);
+    ctx.arc(gxProj, gyProj, radius, 0, TWO_PI);
     ctx.fill();
   }
 
@@ -2704,10 +2729,12 @@ function render() {  const cw = canvas.width;
           if (pLayer !== layer) continue;
 
           const pDepth = Math.max(MIN_CAM_DEPTH, WORLD_CAM_Z - pz);
-          const pScale = Math.max(0.58, Math.min(1.52, WORLD_CAM_Z / pDepth));
+          const pScale = Math.max(0.50, Math.min(1.65, WORLD_CAM_Z / pDepth));
+          const pxProj = halfW + (p.x - halfW) * pScale;
+          const pyProj = halfH + (p.y - halfH) * pScale;
           const size = baseSize * pScale;
           const half = size * 0.5;
-          ctx.rect(p.x - half, p.y - half, size, size);
+          ctx.rect(pxProj - half, pyProj - half, size, size);
         }
         ctx.fill();
       }
@@ -2721,11 +2748,13 @@ function render() {  const cw = canvas.width;
       if (m.x < viewMinX || m.x > viewMaxX || m.y < viewMinY || m.y > viewMaxY) continue;
       const mz = m.z || 0;
       const mDepth = Math.max(80, WORLD_CAM_Z - mz);
-      const mScale = Math.max(0.62, Math.min(1.38, WORLD_CAM_Z / mDepth));
+      const mScale = Math.max(0.50, Math.min(1.65, WORLD_CAM_Z / mDepth));
+      const mxProj = halfW + (m.x - halfW) * mScale;
+      const myProj = halfH + (m.y - halfH) * mScale;
       ctx.globalAlpha = Math.max(0.25, Math.min(0.82, 0.58 + (mz / wDepth) * 0.35));
       const sp = getAtomSprite(m.type, m.r * 0.78, false, false);
       const half = sp.half * mScale;
-      ctx.drawImage(sp.canvas, m.x - half, m.y - half, half * 2, half * 2);
+      ctx.drawImage(sp.canvas, mxProj - half, myProj - half, half * 2, half * 2);
     }
     ctx.globalAlpha = 1.0;
   }
@@ -2850,13 +2879,12 @@ function render() {  const cw = canvas.width;
         const y2 = ly * cosX - z1 * sinX;
         const z2 = ly * sinX + z1 * cosX;
 
-        const worldZ = cz + z2;
+    const worldZ = cz + z2;
         const dz = Math.max(80, PERSP_DIST - worldZ);
-        const pScale = Math.max(0.58, Math.min(1.52, PERSP_DIST / dz));
+        const pScale = Math.max(minProjScale, Math.min(maxProjScale, PERSP_DIST / dz));
 
-
-        const px = cx + x1 * pScale;
-        const py = cy + y2 * pScale;
+        const px = halfW + (cx + x1 - halfW) * pScale;
+        const py = halfH + (cy + y2 - halfH) * pScale;
 
         projAtoms[ai] = { a, px, py, depth: dz, scale: pScale };
         drawList3D.push({ kind: 0, depth: dz, a, px, py, scale: pScale });
@@ -2930,14 +2958,15 @@ function render() {  const cw = canvas.width;
     ctx.lineCap = "round";
     let isDashed = false;
 
-    for (let i = 0, len = drawList3D.length; i < len; i++) {
+ for (let i = 0, len = drawList3D.length; i < len; i++) {
       const item = drawList3D[i];
-      const depthAlpha = Math.max(0.45, Math.min(1.0, 1.22 - (item.depth / PERSP_DIST) * 0.35));
+      const fogSlope = 0.35 + (perspBoost - 1.0) * 0.32;
+      const depthAlpha = Math.max(0.22, Math.min(1.0, 1.22 - (item.depth / PERSP_DIST) * fogSlope));
 
-      if (item.kind === 1) {
+    if (item.kind === 1) {
         // 3D立体結合シリンダー（暗色アウトライン＋立体ハイライト芯線）
-        const baseW = Math.max(1.4, Math.min(3.8, (1.3 + item.strength * 1.05) * item.avgScale));
-        const lineW = Math.max(0.9, baseW * (1 - item.tension * 0.28));
+        const baseW = Math.max(0.8, Math.min(6.5, (1.2 + item.strength * 1.05) * item.avgScale));
+        const lineW = Math.max(0.6, baseW * (1 - item.tension * 0.28));
 
         if (isDashed) { ctx.setLineDash([]); isDashed = false; }
         ctx.globalAlpha = depthAlpha;
@@ -4914,3 +4943,4 @@ loop();</script>
 </body>
 
 </html>
+
