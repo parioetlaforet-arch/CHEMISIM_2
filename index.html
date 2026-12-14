@@ -1,12 +1,10 @@
 
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SCALE 04 // LIFE - Phase 1 Prototype</title>
-<style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SCALE 04 // LIFE - Phase 1 Prototype</title><style>
   :root {
     --bg: #070b14;
     --panel: #0f172a;
@@ -218,7 +216,7 @@ input[type="range"],
     width: 100%;
     height: 100%;
   }
-  #hud-overlay {
+ #hud-overlay {
     position: absolute;
     top: 10px;
     right: 12px;
@@ -229,6 +227,66 @@ input[type="range"],
     font-size: 11px;
     color: var(--muted);
     pointer-events: none;
+  }
+  canvas {
+    touch-action: none;
+  }
+  @media (max-width: 768px) {
+    body {
+      height: 100dvh;
+    }
+    #topbar {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 5px 8px;
+      gap: 6px;
+    }
+    #topbar .bar-group {
+      flex-shrink: 0;
+    }
+    #topbar button {
+      padding: 6px 9px;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    #hud-telemetry {
+      top: 6px;
+      left: 6px;
+      max-width: calc(100vw - 12px);
+      padding: 5px 7px;
+    }
+    #hud-telemetry .telemetry {
+      font-size: 9.5px;
+      line-height: 1.4;
+    }
+    #hud-scopes {
+      bottom: 6px;
+      right: 6px;
+      width: 196px;
+      padding: 5px 6px;
+    }
+    #hud-scopes canvas {
+      height: 42px !important;
+    }
+    .drawer-panel {
+      left: 6px;
+      top: 6px;
+      width: calc(100vw - 12px);
+      max-height: 62dvh;
+    }
+    #mol-detail-inspector-hud {
+      left: 6px !important;
+      right: 6px !important;
+      top: auto !important;
+      bottom: 6px !important;
+      width: auto !important;
+      max-height: 44dvh !important;
+      padding: 8px 10px !important;
+    }
+    #mol-mini-3d-canvas {
+      height: 88px !important;
+    }
   }
 </style>
 </head>
@@ -242,9 +300,9 @@ input[type="range"],
     <input type="range" id="slider-scale" min="0" max="20" step="1" value="1" style="width:90px;">
     <button type="button" id="btn-stop">STOP</button>
   </div>
-  <div class="bar-group">
+ <div class="bar-group">
     <button id="btn-spawn-monomers">+40 投入</button>
-    <button id="btn-copy-report">[REPORT]</button>
+    <button id="btn-copy-report" title="コピーボタンを押してAIに貼り付けると、専属の科学メンターが反応を解説してくれます">[REPORT->AI]</button>
     <button id="btn-clear" class="danger">Clear</button>
   </div>
 
@@ -2394,34 +2452,58 @@ function renderScopes() {
 }
 
 
-// 熱源による緩やかな3D熱対流ベクトル（非圧縮性・X/Zダブルロール立体循環流）
+// 3Dランダム配置された各噴出口（熱源）から駆動される3Dプルーム＆攪拌対流ベクトル
 function getConvectionFlow(x, y, z = 0) {
-  const DEFAULT_WORLD_DEPTH = 260;
-  const MIN_HALF_DEPTH = 5;
-  const CONVECTION_BASE_COEFF = 0.012;
-  const AXIS_WEIGHT_BASE = 0.65;
-  const AXIS_WEIGHT_MOD = 0.35;
+  const CONVECTION_BASE_COEFF = 0.014;
   const Z_FLOW_RATIO = 0.85;
+  const SUBSIDENCE_RATIO = 0.15;
 
   if (state.ventPower <= 0) return { fx: 0, fy: 0, fz: 0 };
-  const halfDepth = Math.max(MIN_HALF_DEPTH, (state.worldDepth ?? DEFAULT_WORLD_DEPTH) * 0.5);
-  const nx = Math.max(0, Math.min(1, x / state.width));
-  const ny = Math.max(0, Math.min(1, y / state.height));
-  const nz = Math.max(0, Math.min(1, (z + halfDepth) / (2 * halfDepth)));
-  const strength = state.ventPower * CONVECTION_BASE_COEFF;
 
-  // 中央上昇・上壁4方向拡散・側壁/前後壁下降・底面中央帰還
-  const sinX = Math.sin(Math.PI * nx);
-  const sinZ = Math.sin(Math.PI * nz);
+  const tick = state.simTicks || 0;
+  let vents = state._convVentsCache;
+  if (!vents || state._convVentsTick !== tick) {
+    vents = getGeysers(tick);
+    state._convVentsCache = vents;
+    state._convVentsTick = tick;
+  }
+  if (!vents || vents.length === 0) return { fx: 0, fy: 0, fz: 0 };
+
+  const w = Math.max(1, state.width);
+  const h = Math.max(1, state.height);
+  const ny = Math.max(0, Math.min(1, y / h));
+  const wallFade = Math.sin(Math.PI * ny);
   const cosY = Math.cos(Math.PI * ny);
-  const sinY = Math.sin(Math.PI * ny);
+  const baseRadius = Math.max(140, Math.min(w, h) * 0.22);
 
-  const fx = -Math.sin(2 * Math.PI * nx) * cosY * (AXIS_WEIGHT_BASE + AXIS_WEIGHT_MOD * sinZ) * strength;
-  const fz = -Math.sin(2 * Math.PI * nz) * cosY * (AXIS_WEIGHT_BASE + AXIS_WEIGHT_MOD * sinX) * strength * Z_FLOW_RATIO;
-  const fy = (Math.cos(2 * Math.PI * nx) + Math.cos(2 * Math.PI * nz)) * sinY * strength;
+  let fx = 0;
+  let fy = 0;
+  let fz = 0;
+
+  for (let i = 0; i < vents.length; i++) {
+    const g = vents[i];
+    if (g.power <= 0.001) continue;
+
+    const dx = x - g.x;
+    const dz = z - (g.z || 0);
+    const r2 = dx * dx + dz * dz;
+    const R = baseRadius * (0.75 + 0.35 * (g.aperture ?? 0.9));
+    const invTwoR2 = 1 / (2 * R * R);
+    const horizEnv = Math.exp(-r2 * invTwoR2);
+    const ventStrength = g.power * CONVECTION_BASE_COEFF;
+
+    // 噴出口直上は上昇流、遠方は質量保存のための緩やかな下降還流
+    fy -= (horizEnv - SUBSIDENCE_RATIO) * wallFade * ventStrength * 1.45;
+
+    // 上層で放射拡散・下層で噴出口へ吸引＋励起度に応じた3D螺旋攪拌
+    const radialFactor = (cosY * 0.85 * Math.exp(-r2 / (2.4 * R * R))) / R;
+    const swirlFactor = ((0.18 + 0.22 * (g.excitability ?? 0)) * horizEnv * wallFade) / R;
+    fx += (dx * radialFactor - dz * swirlFactor) * ventStrength * 1.25;
+    fz += (dz * radialFactor + dx * swirlFactor) * ventStrength * 1.25 * Z_FLOW_RATIO;
+  }
+
   return { fx, fy, fz };
 }
-
 // 結合破断時に分子の連結成分を判定し、分裂または単体原子へ還元する
 function splitMoleculeIfDisconnected(mIdx) {  const mol = state.molecules[mIdx];
   const n = mol.atoms.length;
@@ -2751,8 +2833,8 @@ const perspBoost = Math.max(1.0, Math.min(2.5, state.perspBoost ?? 1.3));
       const mScale = Math.max(0.50, Math.min(1.65, WORLD_CAM_Z / mDepth));
       const mxProj = halfW + (m.x - halfW) * mScale;
       const myProj = halfH + (m.y - halfH) * mScale;
-      ctx.globalAlpha = Math.max(0.25, Math.min(0.82, 0.58 + (mz / wDepth) * 0.35));
-      const sp = getAtomSprite(m.type, m.r * 0.78, false, false);
+     ctx.globalAlpha = Math.max(0.52, Math.min(0.95, 0.78 + (mz / wDepth) * 0.25));
+      const sp = getAtomSprite(m.type, m.r * 0.92, false, false);
       const half = sp.half * mScale;
       ctx.drawImage(sp.canvas, mxProj - half, myProj - half, half * 2, half * 2);
     }
@@ -3095,8 +3177,9 @@ function bindMoleculeSelectionOnce() {
     const worldX = (clickCanvasX - mainCanvas.width * 0.5 - (state.camPanX || 0)) * invZoom + halfW;
     const worldY = (clickCanvasY - mainCanvas.height * 0.5 - (state.camPanY || 0)) * invZoom + halfH;
 
+ const isCoarsePointer = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
     let bestMol = null;
-    let bestDist = 48 * invZoom;
+    let bestDist = (isCoarsePointer ? 88 : 48) * invZoom;
 
     for (let mi = 0; mi < state.molecules.length; mi++) {
       const mol = state.molecules[mi];
@@ -3228,7 +3311,7 @@ function ensureDetailInspectorDom(mainCanvas) {
       '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(148,163,184,0.25);padding-bottom:4px;margin-bottom:6px;">',
      '<span style="font-weight:bold;color:#38bdf8;">MOLECULE INSPECTOR</span>',
       '<span style="display:inline-flex;gap:4px;">',
-      '<button id="btn-copy-mol-info" type="button" style="background:rgba(30,41,59,0.9);color:#7dd3fc;border:1px solid rgba(56,189,248,0.45);border-radius:3px;padding:1px 6px;font:10px monospace;cursor:pointer;">COPY</button>',
+      '<button id="btn-copy-mol-info" type="button" style="background:rgba(30,41,59,0.9);color:#7dd3fc;border:1px solid rgba(56,189,248,0.45);border-radius:3px;padding:1px 6px;font:10px monospace;cursor:pointer;">COPY->AI</button>',
       '<button id="btn-clear-mol-lock" type="button" style="background:rgba(30,41,59,0.9);color:#cbd5e1;border:1px solid rgba(148,163,184,0.35);border-radius:3px;padding:1px 6px;font:10px monospace;cursor:pointer;">CLEAR</button>',
       '</span>',
       "</div>",
@@ -3237,14 +3320,39 @@ function ensureDetailInspectorDom(mainCanvas) {
     ].join("");
     document.body.appendChild(hud);
 
-    const miniCanvas = hud.querySelector("#mol-mini-3d-canvas");
+ const miniCanvas = hud.querySelector("#mol-mini-3d-canvas");
     if (miniCanvas && !miniCanvas._wheelZoomBound) {
       miniCanvas._wheelZoomBound = true;
+      miniCanvas.style.touchAction = "none";
       miniCanvas.addEventListener("wheel", (e) => {
         e.preventDefault();
         const factor = e.deltaY < 0 ? 1.15 : 0.87;
         const cur = state.inspectorZoom ?? 1.0;
         state.inspectorZoom = Math.max(0.5, Math.min(4.0, Number((cur * factor).toFixed(3))));
+      }, { passive: false });
+
+      let pinchStartDist = 0;
+      let pinchStartZoom = 1.0;
+      miniCanvas.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 2) {
+          e.preventDefault();
+          pinchStartDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          pinchStartZoom = state.inspectorZoom ?? 1.0;
+        }
+      }, { passive: false });
+      miniCanvas.addEventListener("touchmove", (e) => {
+        if (e.touches.length === 2 && pinchStartDist > 0) {
+          e.preventDefault();
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          const nextZoom = pinchStartZoom * (dist / pinchStartDist);
+          state.inspectorZoom = Math.max(0.5, Math.min(4.0, Number(nextZoom.toFixed(3))));
+        }
       }, { passive: false });
     }
 
@@ -3256,12 +3364,15 @@ function ensureDetailInspectorDom(mainCanvas) {
       });
     }
 
-    const copyBtn = document.getElementById("btn-copy-mol-info");
+const copyBtn = document.getElementById("btn-copy-mol-info");
     if (copyBtn) {
+      const origLabel = copyBtn.textContent;
+      let resetTimer = null;
       copyBtn.addEventListener("click", async () => {
         const secBox = document.getElementById("mol-detail-sections");
-        const text = secBox ? secBox.innerText.trim() : "";
-        if (!text) return;
+        const rawText = secBox ? secBox.innerText.trim() : "";
+        if (!rawText) return;
+        const text = `${AI_MENTOR_PROMPTS.INSPECTOR}\n${rawText}`;
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
             await navigator.clipboard.writeText(text);
@@ -3274,7 +3385,8 @@ function ensureDetailInspectorDom(mainCanvas) {
             document.body.removeChild(ta);
           }
           copyBtn.textContent = "COPIED";
-          setTimeout(() => { copyBtn.textContent = "COPY"; }, 1000);
+          clearTimeout(resetTimer);
+          resetTimer = setTimeout(() => { copyBtn.textContent = origLabel; }, 1200);
         } catch (_) {}
       });
     }
@@ -4446,18 +4558,52 @@ function buildAIReport() {
   ].join("\n");
 }
 
+const AI_MENTOR_PROMPTS = Object.freeze({
+  REPORT: [
+    "あなたは人工化学・複雑系・生命起源論に精通した科学メンターです。",
+    "以下は、閉鎖系（質量保存）の分子動力学シミュレーター「CHEMSIM2」の反応槽全体の統計レポートです。",
+    "",
+    "【シミュレーターの物理前提】",
+    "- 投入された全原子数は保存され、熱対流とランダムな励起キックによって合成と分解が循環する。",
+    "- SPDのSym/Asymは、対称分子と非対称分子の平均移動速度（スイマー運動の強さ）を示す。",
+    "- CHNO COMPLEXは有機4元素を含む複合分子の割合を示す。",
+    "",
+    "【依頼内容】",
+    "この統計レポートから、現在の反応槽がどのような化学進化のフェーズにあるかを診断し、注目すべき分子や数値の偏りについて分かりやすく解説してください。最後に「次に試すと面白い環境パラメータ（Temp, Vent, Drag）や元素配合の変更案」を1つ提案してください。",
+    "",
+    "--- ここからレポートデータ ---"
+  ].join("\n"),
+  INSPECTOR: [
+    "あなたは化学・生物学・複雑系科学に精通した科学メンターです。",
+    "以下は、粗視化3D分子動力学シミュレーター「CHEMSIM2」から抽出した単一分子の観測データです。",
+    "",
+    "【シミュレーターの物理前提】",
+    "- 原子同士は弾性バネとねじれ角で結合する粗視化モデル（最大128原子上限）。",
+    "- loopsは閉環数、slottedは一時的な仮止め弱結合数、minStrは最弱結合の強度を示す。",
+    "- Fe（鉄）は励起光子を受けると運動キックを発生させ、反応促進や分裂（代謝回転）を引き起こす。",
+    "- 構造の非対称性やH（水素）の着脱が回転（ROT）や推進力（spd）のきっかけになる。",
+    "",
+    "【依頼内容】",
+    "このログから読み取れる「分子の構造的特徴」「進化の経緯」「運動や安定性の理由」を、現実の生命起源論や生化学（アミノ酸、金属酵素、フォールディング等）の知見と絡めながら分かりやすく解説してください。最後に「次に観察すると面白いポイント」を1つ提案してください。",
+    "",
+    "--- ここから観測データ ---"
+  ].join("\n")
+});
+
 document.getElementById("btn-copy-report").addEventListener("click", async () => {
-  const report = buildAIReport();
+  const report = `${AI_MENTOR_PROMPTS.REPORT}\n${buildAIReport()}`;
   const btn = document.getElementById("btn-copy-report");
   try {
     await navigator.clipboard.writeText(report);
     const orig = btn.textContent;
-    btn.textContent = "[COPIED]";
+    btn.textContent = "[COPIED +AI]";
     setTimeout(() => { btn.textContent = orig; }, 1500);
   } catch (e) {
     window.prompt("以下のレポートをコピーしてください:", report);
   }
-});document.getElementById("btn-clear").addEventListener("click", () => {
+});
+
+document.getElementById("btn-clear").addEventListener("click", () => {
   state.molecules = [];
   state.monomers = [];
   state.photons = [];
@@ -4943,4 +5089,3 @@ loop();</script>
 </body>
 
 </html>
-
