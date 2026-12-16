@@ -357,17 +357,9 @@ input[type="range"],
   <!-- ドロワー1：環境パラメータ -->
   <div id="drawer-env" class="drawer-panel">
     <div class="section-title">[ENVIRONMENT]</div>
-   <div class="control-row">
+ <div class="control-row">
       <label>熱源出力 (Vent Power) <span id="val-vent">1.0</span></label>
       <input type="range" id="slider-vent" min="0" max="2.5" step="0.1" value="1.0">
-    </div>
-    <div class="control-row">
-      <label>熱源中心 X (Source Pos) <span id="val-source-x">0.48</span></label>
-      <input type="range" id="slider-source-x" min="0.12" max="0.88" step="0.02" value="0.48">
-    </div>
-    <div class="control-row">
-      <label>熱源広がり (Source Spread) <span id="val-source-spread">0.22</span></label>
-      <input type="range" id="slider-source-spread" min="0.06" max="0.55" step="0.02" value="0.22">
     </div>
     <div class="control-row">
       <label>マグマ脈動 (Magma Pulse) <span id="val-magma-pulse">0.80</span></label>
@@ -574,10 +566,11 @@ Object.entries(ELEMENTS).forEach(([sym, spec]) => {
       `style="width:48px;background:#070b14;color:#e2e8f0;border:1px solid #1e293b;padding:1px 3px;font-size:11px;text-align:right;">`;
     box.appendChild(div);
 
-    const input = div.querySelector(`#spawn-cnt-${sym}`);
+  const input = div.querySelector(`#spawn-cnt-${sym}`);
     input.addEventListener("input", () => {
       const val = Math.max(0, Math.floor(Number(input.value) || 0));
       state.initCounts[sym] = val;
+      if (typeof syncSpawnButtonLabels === "function") syncSpawnButtonLabels();
     });
   });
 })();
@@ -603,6 +596,7 @@ function createMolecule(templateName, cx, cy, targetAtoms = null) {
     bonds.push(makeBond(0, 3, 26, 0.0));
     bonds.push(makeBond(0, 4, 26, 0.0));
   } else if (templateName === "ASYMMETRIC") {
+
     // 非対称スイマー: Feを核に片側へC-C-Sの尾とねじれ角を持つ
     isSymmetric = false;
     const ang = Math.random() * Math.PI * 2;
@@ -742,6 +736,14 @@ function makeBond(a, b, restLen, torsion) {
 
 // 元素ペアごとの化学的結合強度（辞書順キー＋ELEMENTSのbondScaleに基づくイオン性補正）
 const METAL_ELEMENTS = new Set(["Li", "Na", "Mg", "Al", "K", "Ca", "Fe", "Zn", "Ag"]);
+const HALOGEN_ELEMENTS = new Set(["F", "Cl", "Br", "I"]);
+const BOND_FALLBACK_RULES = {
+  metalMetalMax: 0.45,
+  metalMetalFactor: 0.50,
+  halogenPairMax: 0.72,
+  halogenPairFactor: 0.65,
+  metalNonAnionFactor: 0.65
+};
 
 function getBondStrength(typeA, typeB) {
   const key = typeA < typeB ? `${typeA}-${typeB}` : `${typeB}-${typeA}`;
@@ -751,17 +753,30 @@ function getBondStrength(typeA, typeB) {
     "Cl-H": 1.20, "C-Cl": 1.15, "B-H": 1.10, "C-S": 1.10, "Br-H": 1.05, "C-P": 1.05, "H-S": 1.05,
     "H-Si": 1.00, "O-P": 1.00, "Br-C": 0.95, "S-Zn": 0.95, "Si-Si": 0.95,
     "H-I": 0.90, "N-O": 0.90, "O-S": 0.90, "Fe-S": 0.85, "O-Zn": 0.85, "C-I": 0.80,
-    "Ag-I": 0.78, "Ag-Br": 0.75, "Ag-Cl": 0.72, "S-S": 0.72, "Ca-O": 0.70, "P-P": 0.68,
-    "F-Li": 0.65, "O-O": 0.65, "C-Ca": 0.60, "Cl-Na": 0.55, "Cl-K": 0.50
+    "Ag-I": 0.78, "Ag-Br": 0.75, "Ag-Cl": 0.72, "Cl-Cl": 0.72, "S-S": 0.72, "Ca-O": 0.70, "P-P": 0.68,
+    "F-Li": 0.65, "O-O": 0.65, "C-Ca": 0.60, "Cl-Na": 0.60, "Cl-K": 0.58, "F-F": 0.52
   };
   if (table[key] !== undefined) return table[key];
 
   const scaleA = ELEMENTS[typeA]?.bondScale ?? 1.0;
   const scaleB = ELEMENTS[typeB]?.bondScale ?? 1.0;
-  if (METAL_ELEMENTS.has(typeA) && METAL_ELEMENTS.has(typeB)) {
-    return Number(Math.min(0.45, 0.5 * scaleA * scaleB).toFixed(2));
+  const isMetalA = METAL_ELEMENTS.has(typeA);
+  const isMetalB = METAL_ELEMENTS.has(typeB);
+
+  if (isMetalA && isMetalB) {
+    return Number(Math.min(BOND_FALLBACK_RULES.metalMetalMax, BOND_FALLBACK_RULES.metalMetalFactor * scaleA * scaleB).toFixed(2));
   }
-  return Number(Math.sqrt(scaleA * scaleB).toFixed(2));
+  if (HALOGEN_ELEMENTS.has(typeA) && HALOGEN_ELEMENTS.has(typeB)) {
+    return Number(Math.min(BOND_FALLBACK_RULES.halogenPairMax, BOND_FALLBACK_RULES.halogenPairFactor * Math.sqrt(scaleA * scaleB)).toFixed(2));
+  }
+  const baseStrength = Math.sqrt(scaleA * scaleB);
+  if (isMetalA !== isMetalB) {
+    const nonMetalType = isMetalA ? typeB : typeA;
+    if (getElementCharge(nonMetalType) >= 0) {
+      return Number((baseStrength * BOND_FALLBACK_RULES.metalNonAnionFactor).toFixed(2));
+    }
+  }
+  return Number(baseStrength.toFixed(2));
 }
 
 // 元素ごとの簡易電荷傾向（プラス：金属・半金属・水素、中性：炭素、マイナス：ハロゲン・酸素・リン・硫黄・窒素）
@@ -848,13 +863,22 @@ if (needRegen) {
         ridgeWave * cfg.undulationAmplitudePx +
         Math.random() * cfg.chimneyJitterPx;
 
+   const localPeriod = cfg.ventLocalMinPeriod + Math.floor(Math.random() * cfg.ventLocalPeriodSpan);
+      const initDuration = Math.max(30, Math.floor(localPeriod * (0.3 + Math.random() * 1.1)));
       generated.push({
         xRatio,
         zRatio,
         elevationPx,
         aperture: cfg.minAperture + Math.random() * cfg.apertureSpan,
-        localPeriod: cfg.ventLocalMinPeriod + Math.floor(Math.random() * cfg.ventLocalPeriodSpan),
-        localPhase: Math.random() * Math.PI * 2
+        localPeriod,
+        localPhase: Math.random() * Math.PI * 2,
+      isErupting: Math.random() < 0.4,
+        duration: initDuration,
+        timer: Math.floor(Math.random() * initDuration),
+        burstStrength: 0.7 + Math.random() * 0.7,
+        tiltX: (Math.random() - 0.5) * 0.9,
+        tiltZ: (Math.random() - 0.5) * 0.9,
+        lastTick: -1
       });
     }
     state._randomGeysers = generated;
@@ -872,9 +896,26 @@ if (needRegen) {
   const vents = [];
   for (let i = 0; i < count; i++) {
     const g = state._randomGeysers[i];
-    const sharpness = 1.4 + (1.6 - g.aperture) * 1.1;
-    const localTheta = (2 * Math.PI * tick) / g.localPeriod + g.localPhase;
-    const localPulse = Math.pow(0.5 + 0.5 * Math.sin(localTheta), sharpness);
+   const sharpness = 1.4 + (1.6 - g.aperture) * 1.1;
+    if (g.lastTick !== tick) {
+      g.lastTick = tick;
+      g.timer = (g.timer ?? 0) - 1;
+      if (g.timer <= 0) {
+        g.isErupting = !g.isErupting;
+        const mult = g.isErupting ? (0.25 + Math.random() * 0.65) : (0.4 + Math.random() * 1.4);
+        g.duration = Math.max(30, Math.floor(g.localPeriod * mult));
+        g.timer = g.duration;
+      if (g.isErupting) {
+          g.burstStrength = 0.65 + Math.random() * 0.85;
+          g.tiltX = (Math.random() - 0.5) * 0.9;
+          g.tiltZ = (Math.random() - 0.5) * 0.9;
+        }
+      }
+        }
+    const progress = 1 - Math.max(0, g.timer) / Math.max(1, g.duration || 1);
+    const localPulse = g.isErupting
+      ? Math.pow(Math.sin(progress * Math.PI), sharpness) * (g.burstStrength || 1.0)
+      : 0;
     const activity = Math.min(1.0, cfg.minConduitActivity + (1.0 - cfg.minConduitActivity) * localPulse * reservoirPressure);
 
     const fluxScale = 0.65 + 0.55 * g.aperture;
@@ -887,10 +928,12 @@ if (needRegen) {
       x: state.width * g.xRatio,
       y: state.height - g.elevationPx,
       z: halfDepth * g.zRatio,
-      power,
+     power,
       activity,
       aperture: g.aperture,
-      excitability
+      excitability,
+      tiltX: g.tiltX || 0,
+      tiltZ: g.tiltZ || 0
     });
   }
   return vents;
@@ -987,82 +1030,83 @@ const buildPresetVs = (overrides) => {
 const SIM_PRESETS = [
   {
     btnId: "btn-preset-fes",
-    label: "[1:Fe-S]",
-    title: "1: 熱水噴出孔・鉄硫黄ワールド（標準バランス）",
-    counts: buildPresetCounts({ H: 35, C: 25, N: 15, O: 20, P: 10, S: 20, Mg: 10, Fe: 20 }),
-    vs: buildPresetVs({ Fe: true }),
-    geyserCount: 4, ventPower: 1.0, temperature: 0.35, maxMolAtoms: 24, initMols: 6
+    label: "[1:CRUST]",
+    title: "1: 原始地殻・鉱物ゲル（ケイ酸塩・粘土・ホウ酸塩ネットワーク / Si 5配位）",
+    counts: buildPresetCounts({ H: 28, O: 52, Si: 24, Al: 12, B: 10, Mg: 10, Ca: 10, Fe: 8 }),
+    vs: buildPresetVs({ Si: true, Fe: true }),
+    geyserCount: 3, ventPower: 1.15, temperature: 0.36, maxMolAtoms: 44, initMols: 6
   },
   {
     btnId: "btn-preset-chno",
-    label: "[2:CHNO]",
-    title: "2: 原始スープ・アミノ酸探索（CHNO有機骨格特化）",
-    counts: buildPresetCounts({ H: 60, C: 40, N: 25, O: 30, P: 8, S: 8, Mg: 4, Fe: 6 }),
-    vs: buildPresetVs({ N: true, O: true, Fe: true }),
-    geyserCount: 3, ventPower: 0.9, temperature: 0.32, maxMolAtoms: 32, initMols: 4
+    label: "[2:ATMOS]",
+    title: "2: 原始大気・小分子放電（14種ガス＆鉱物シードからの高温分解・再合成）",
+    counts: buildPresetCounts({ H: 20, C: 12, N: 12, O: 16, S: 8, P: 6, Si: 6, Mg: 6, Ca: 6, Fe: 8, Zn: 6, Cl: 6, Na: 6, F: 4 }),
+    vs: buildPresetVs({ O: true, S: true, Fe: true, Zn: true }),
+    geyserCount: 5, ventPower: 1.30, temperature: 0.42, maxMolAtoms: 32, initMols: 0, gasMols: 28
   },
   {
     btnId: "btn-preset-poly",
-    label: "[3:POLY]",
-    title: "3: 高密度400粒・巨大鎖状分子合成",
-    counts: buildPresetCounts({ H: 110, C: 95, N: 55, O: 60, P: 25, S: 25, Mg: 15, Fe: 15 }),
-    vs: buildPresetVs({ C: true, N: true, Fe: true }),
-    geyserCount: 4, ventPower: 0.8, temperature: 0.26, maxMolAtoms: 64, initMols: 8
+    label: "[3:BRINE]",
+    title: "3: 原始塩湖・光化学ハロゲン（塩類・オキソ酸塩・Ag光励起触媒）",
+    counts: buildPresetCounts({ H: 36, C: 24, N: 12, O: 20, F: 8, Cl: 16, Br: 10, I: 8, Li: 6, Na: 14, K: 10, Ca: 8, Ag: 12 }),
+    vs: buildPresetVs({ Ag: true, O: true }),
+    geyserCount: 4, ventPower: 1.05, temperature: 0.35, maxMolAtoms: 28, initMols: 4
   },
   {
     btnId: "btn-preset-gas",
-    label: "[4:GAS]",
-    title: "4: H2O/CO2/NH3/CH4/H2S小分子からの化学進化",
-    counts: buildPresetCounts({ H: 20, C: 10, N: 10, O: 10, P: 6, S: 6, Mg: 6, Fe: 8 }),
-    vs: buildPresetVs({ O: true, S: true, Fe: true }),
-    geyserCount: 5, ventPower: 1.3, temperature: 0.42, maxMolAtoms: 32, initMols: 0, gasMols: 25
+    label: "[4:VENT]",
+    title: "4: 深海熱水・鉄硫黄代謝（温度勾配＋Fe-S励起スイマーの王道環境）",
+    counts: buildPresetCounts({ H: 40, C: 28, N: 16, O: 22, P: 10, S: 24, Mg: 10, Fe: 20 }),
+    vs: buildPresetVs({ Fe: true, S: true }),
+    geyserCount: 3, ventPower: 1.20, temperature: 0.30, maxMolAtoms: 32, initMols: 6
   },
   {
     btnId: "btn-preset-nofe",
-    label: "[5:NO-Fe]",
-    title: "5: 金属なし・純有機スープ対照実験",
-    counts: buildPresetCounts({ H: 55, C: 40, N: 25, O: 30, P: 15, S: 15, Mg: 0, Fe: 0 }),
-    vs: buildPresetVs({ N: true, O: true, S: true }),
-    geyserCount: 4, ventPower: 1.0, temperature: 0.34, maxMolAtoms: 32, initMols: 0
+    label: "[5:PHOTO]",
+    title: "5: 浅海・亜鉛ワールド光合成前夜（半導体Zn光触媒＋Pリン酸化ネットワーク）",
+    counts: buildPresetCounts({ H: 45, C: 30, N: 18, O: 26, P: 14, S: 22, Mg: 8, Fe: 8, Zn: 20 }),
+    vs: buildPresetVs({ Zn: true, P: true, N: true, O: true, Fe: true }),
+    geyserCount: 4, ventPower: 1.05, temperature: 0.33, maxMolAtoms: 36, initMols: 5
   },
- {
+  {
     btnId: "btn-preset-mineral",
-    label: "[6:MINERAL]",
-    title: "6: ケイ酸塩・粘土鉱物・ホウ酸塩ワールド（深部熱水5配位Si中間体対応）",
-    counts: buildPresetCounts({ H: 30, O: 50, Si: 22, Al: 12, B: 10, Mg: 10, Ca: 10, Fe: 8 }),
-    vs: buildPresetVs({ Si: true, Fe: true }),
-    geyserCount: 4, ventPower: 1.1, temperature: 0.38, maxMolAtoms: 36, initMols: 6
+    label: "[6:CLAY-BIO]",
+    title: "6: 粘土鉱物×有機ハイブリッド（Si/B/Al鉱物骨格＋CHNO有機合成の橋渡し）",
+    counts: buildPresetCounts({ H: 44, C: 32, N: 20, O: 38, P: 10, S: 6, Si: 16, Al: 8, B: 10, Mg: 6, Ca: 8, Fe: 8 }),
+    vs: buildPresetVs({ Si: true, N: true, O: true, Fe: true }),
+    geyserCount: 3, ventPower: 1.00, temperature: 0.29, maxMolAtoms: 48, initMols: 6
   },
   {
     btnId: "btn-preset-zn",
-    label: "[7:ZN-WORLD]",
-    title: "7: 亜鉛ワールド・光触媒Zn＆リン酸化ネットワーク（Zn/P/S/Fe/CHNO）",
-    counts: buildPresetCounts({ H: 45, C: 30, N: 18, O: 24, P: 12, S: 22, Mg: 8, Fe: 10, Zn: 18 }),
-    vs: buildPresetVs({ Zn: true, P: true, N: true, O: true, Fe: true }),
-    geyserCount: 4, ventPower: 1.0, temperature: 0.34, maxMolAtoms: 32, initMols: 5
+    label: "[7:REPLICA]",
+    title: "7: 自己複製・同族置換ラボ（少数精鋭・C/Si・O/S・N/P/B置換による複製特化）",
+    counts: buildPresetCounts({ H: 22, C: 18, Si: 8, N: 12, P: 6, O: 16, S: 8, B: 4, Mg: 4, Fe: 10 }),
+    vs: buildPresetVs({ Fe: true, Si: true, O: true }),
+    geyserCount: 3, ventPower: 1.15, temperature: 0.24, maxMolAtoms: 12, initMols: 6
   },
   {
     btnId: "btn-preset-halogen",
-    label: "[8:HALOGEN]",
-    title: "8: ハロゲン・無機塩・感光性ハロゲン化銀ワールド（Ag光励起触媒対応）",
-    counts: buildPresetCounts({ H: 35, C: 25, N: 10, O: 15, F: 10, Cl: 16, Br: 10, I: 8, Li: 6, Na: 14, K: 10, Ca: 8, Ag: 10 }),
-    vs: buildPresetVs({ Ag: true }),
-    geyserCount: 5, ventPower: 1.05, temperature: 0.36, maxMolAtoms: 24, initMols: 4
+    label: "[8:POLYMER]",
+    title: "8: 超巨大・多環プロトセル（高密度400粒・低温熟成・最大80原子ネットワーク）",
+    counts: buildPresetCounts({ H: 105, C: 90, N: 50, O: 60, P: 22, S: 22, Si: 16, B: 8, Mg: 12, Fe: 15 }),
+    vs: buildPresetVs({ C: true, N: true, Si: true, Fe: true }),
+    geyserCount: 3, ventPower: 0.85, temperature: 0.24, maxMolAtoms: 80, initMols: 8
   },
   {
     btnId: "btn-preset-all21",
-    label: "[9:ALL-21]",
-    title: "9: 全21元素カオススープ（全元素同時投入・Fe/Zn触媒アクティブ）",
+    label: "[9:GAIA-21]",
+    title: "9: 全21元素・統合原始地球（温度勾配＋Fe/Zn/Ag全触媒＆Si/P配位シフト解放）",
     counts: buildPresetCounts({
-      H: 50, C: 35, N: 20, O: 30, P: 12, S: 15, Mg: 10, Fe: 12,
-      Si: 12, Al: 8, B: 8, Ca: 8, Zn: 8,
-      F: 6, Cl: 10, Br: 6, I: 5, Li: 5, Na: 8, K: 6, Ag: 6
+      H: 52, C: 38, N: 22, O: 34, P: 12, S: 16, Mg: 10, Fe: 12,
+      Si: 14, Al: 8, B: 8, Ca: 8, Zn: 10,
+      F: 4, Cl: 8, Br: 4, I: 4, Li: 4, Na: 6, K: 4, Ag: 6
     }),
-    vs: buildPresetVs({ Zn: true, N: true, O: true, Fe: true }),
-    geyserCount: 5, ventPower: 1.0, temperature: 0.35, maxMolAtoms: 40, initMols: 6
+    vs: buildPresetVs({ Fe: true, Zn: true, Ag: true, Si: true, P: true, N: true, O: true }),
+    geyserCount: 3, ventPower: 1.20, temperature: 0.28, maxMolAtoms: 64, initMols: 6
   }
-
 ];
+
+// SMALL_MOLECULE_CONFIG の設計図を読み込んで、実際に反応槽へ小分子を出現させている本体
 
 const SMALL_MOLECULE_CONFIG = {
   torsionJitter: 0.4,
@@ -1100,11 +1144,16 @@ function spawnSmallGasMolecule(kind, cx, cy) {
   const ang = Math.random() * Math.PI * 2;
   const cos = Math.cos(ang);
   const sin = Math.sin(ang);
+const zTilt = (Math.random() - 0.5) * 0.8;
   const atoms = s.a.map(([t, dx, dy]) => {
     const rx = dx * cos - dy * sin;
     const ry = dx * sin + dy * cos;
-    return makeAtom(t, cx + rx, cy + ry);
+    const atom = makeAtom(t, cx + rx, cy + ry);
+    atom.z = (atom.z || 0) + dy * zTilt;
+    return atom;
   });
+
+
   const bonds = s.b.map(([i, j, len]) => makeBond(i, j, len, (Math.random() - 0.5) * torsionJitter));
   state.molecules.push({
     id: state.nextMolId++,
@@ -1121,24 +1170,44 @@ function applySimPreset(preset) {
   state.monomers.length = 0;
   state.photons.length = 0;
   state.pulses.length = 0;
+  if (Array.isArray(state.history)) state.history.length = 0;
   state.simTicks = 0;
+  state.lastSampleTick = 0;
+  state.kickCountWindow = 0;
+  state.kicksPerSec = 0;
   state.replications = 0;
+  state.nextMolId = 1;
+  state._lastGeyserTick = Infinity;
+
   if ("selectedMolId" in state) state.selectedMolId = null;
+  if ("trackedAtomRef" in state) state.trackedAtomRef = null;
+  if ("trackedAtomId" in state) state.trackedAtomId = null;
+  if (Array.isArray(state.trackedHistory)) state.trackedHistory.length = 0;
+  if (typeof batchScanState !== "undefined") {
+    batchScanState.lastScannedTick = -1;
+    if (batchScanState.cycleCursorBySig) batchScanState.cycleCursorBySig.clear();
+  }
 
   state.geyserCount = preset.geyserCount;
   state.ventPower = preset.ventPower;
   state.temperature = preset.temperature;
   state.maxMolAtoms = preset.maxMolAtoms;
   state.initCounts = { ...preset.counts };
-  state.valenceShiftMap = { ...preset.vs };
 
-  Object.entries(preset.counts).forEach(([el, val]) => {
+  const nextVs = { ...preset.vs };
+  NON_SHIFTABLE_ELEMENTS.forEach((sym) => { nextVs[sym] = false; });
+  state.valenceShiftMap = nextVs;
+
+ Object.entries(preset.counts).forEach(([el, val]) => {
     const inp = document.getElementById(`spawn-cnt-${el}`);
     if (inp) inp.value = String(val);
   });
+  if (typeof syncSpawnButtonLabels === "function") syncSpawnButtonLabels();
   document.querySelectorAll(".chk-vs-elem").forEach((chk) => {
     const el = chk.dataset.el;
-    if (el && el in preset.vs) chk.checked = Boolean(preset.vs[el]);
+    if (el && el in nextVs) {
+      chk.checked = !NON_SHIFTABLE_ELEMENTS.has(el) && Boolean(nextVs[el]);
+    }
   });
 
   const syncPair = (rId, nId, val) => {
@@ -1162,7 +1231,13 @@ function applySimPreset(preset) {
     createMolecule("RANDOM", x, y);
   }
   if (preset.gasMols > 0) {
-    const kinds = ["H2O", "CO2", "NH3", "CH4", "H2S"];
+    const specs = SMALL_MOLECULE_CONFIG.specs;
+    const rawKinds = Array.isArray(preset.gasKinds) && preset.gasKinds.length > 0
+      ? preset.gasKinds.filter((k) => Boolean(specs[k]))
+      : Object.keys(specs).filter((k) =>
+          specs[k].a.every(([sym]) => (preset.counts[sym] ?? 0) > 0)
+        );
+    const kinds = rawKinds.length > 0 ? rawKinds : Object.keys(specs);
     for (let i = 0; i < preset.gasMols; i++) {
       const x = 60 + Math.random() * (state.width - 120);
       const y = 60 + Math.random() * (state.height - 120);
@@ -1177,11 +1252,14 @@ function bindSimPresetButtons() {
   SIM_PRESETS.forEach((preset) => {
     const btn = document.getElementById(preset.btnId);
     if (!btn) return;
+    if (preset.label) btn.textContent = preset.label;
+    if (preset.title) btn.title = preset.title;
     btn.addEventListener("click", () => applySimPreset(preset));
     boundAny = true;
   });
   if (boundAny) state._simPresetsBound = true;
 }
+
 
 function stepSimulation() {
   bindSimPresetButtons();
@@ -1266,8 +1344,8 @@ function stepSimulation() {
       const isExcite = Math.random() < excitability;
 
       // 狭い割れ目ほど噴出幅が絞られ、鋭い上向き角度と高速ジェットになる
-      const fanHalfAngle = BASE_FAN_ANGLE * (0.45 + 0.55 * aperture);
-      const angle = -Math.PI * 0.5 + (Math.random() - 0.5) * 2 * fanHalfAngle;
+    const fanHalfAngle = BASE_FAN_ANGLE * (0.45 + 0.55 * aperture);
+      const angle = -Math.PI * 0.5 + (g.tiltX || 0) + (Math.random() - 0.5) * 2 * fanHalfAngle;
       const nozzleSpeedMult = 1.28 - 0.26 * aperture;
       const speed = (MIN_JET_SPEED + Math.random() * RANDOM_JET_SPEED + g.activity * ACTIVITY_JET_BOOST) * nozzleSpeedMult;
       const gz = g.z || 0;
@@ -1278,7 +1356,7 @@ function stepSimulation() {
         z: gz + (Math.random() - 0.5) * BASE_SPAWN_SPAN_Z * aperture,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
-        vz: (Math.random() - 0.5) * speed * Z_SPREAD_VEL_RATIO,
+        vz: (Math.sin(g.tiltZ || 0) + (Math.random() - 0.5) * Z_SPREAD_VEL_RATIO) * speed,
         energy: BASE_PACKET_ENERGY * g.power * (isExcite ? EXCITE_ENERGY_MULT : 1.0),
         life: PACKET_LIFE_TICKS,
         kind: isExcite ? "excite" : "thermal"
@@ -1602,17 +1680,23 @@ function stepSimulation() {
       const pushZ = (sz / sLen) * lpStrength;
 
       // ローンペアが張り出す逆側へ隣接原子を押し下げ、中心原子は反作用を受ける
+     const invNbs = 1 / nbs.length;
+      const H_PROPULSION_SCALE = 0.35; // H原子1個あたりの推進力（0.2〜0.5で調整）
       for (let k = 0; k < nbs.length; k++) {
         const nb = atoms[nbs[k]];
-        nb.vx += pushX / nb.mass;
-        nb.vy += pushY / nb.mass;
-        nb.vz += pushZ / nb.mass;
-        center.vx -= (pushX / center.mass) / nbs.length;
-        center.vy -= (pushY / center.mass) / nbs.length;
-        center.vz -= (pushZ / center.mass) / nbs.length;
+        nb.vx += (pushX / nb.mass) * invNbs;
+        nb.vy += (pushY / nb.mass) * invNbs;
+        nb.vz += (pushZ / nb.mass) * invNbs;
+        center.vx -= (pushX / center.mass) * invNbs;
+        center.vy -= (pushY / center.mass) * invNbs;
+        center.vz -= (pushZ / center.mass) * invNbs;
+        if (nb.type === "H") {
+          nb.vx += (pushX / nb.mass) * H_PROPULSION_SCALE;
+          nb.vy += (pushY / nb.mass) * H_PROPULSION_SCALE;
+          nb.vz += (pushZ / nb.mass) * H_PROPULSION_SCALE;
       }
     }
-
+}
     // 4-3. 分子内非結合原子間の3D立体反発（四面体角や立体交差を形成）
     for (let i = 0, aLen = atoms.length; i < aLen; i++) {
       const a1 = atoms[i];
@@ -1675,7 +1759,10 @@ function stepSimulation() {
             const radialDist = Math.hypot(dx, dz);
             if (radialDist < coneRadius) {
               const falloff = 1 - radialDist / coneRadius;
-              plumeVy -= g.power * PLUME_LIFT_COEFF * falloff;
+              const lift = g.power * PLUME_LIFT_COEFF * falloff;
+              plumeVx += lift * Math.sin(g.tiltX || 0);
+              plumeVy -= lift * Math.cos(g.tiltX || 0);
+              plumeVz += lift * Math.sin(g.tiltZ || 0);
               if (radialDist > 0.001) {
                 const spread = g.power * PLUME_SPREAD_COEFF * heightRatio * falloff;
                 plumeVx += (dx / radialDist) * spread;
@@ -1696,12 +1783,18 @@ function stepSimulation() {
         atom.valenceState = 2;
         atom.excitedTimer = 0;
       }
-      atom.vx += (Math.random() - 0.5) * tempMol + flow.fx + plumeVx;
-      atom.vy += (Math.random() - 0.5) * tempMol + flow.fy + plumeVy;
-      atom.vz += (Math.random() - 0.5) * tempMol * Z_MOL_NOISE_RATIO + flow.fz + plumeVz;
+     if (!Number.isFinite(atom.vx)) atom.vx = 0;
+      if (!Number.isFinite(atom.vy)) atom.vy = 0;
+      if (!Number.isFinite(atom.vz)) atom.vz = 0;
+      atom.vx += (Math.random() - 0.5) * tempMol + (flow.fx || 0) + plumeVx;
+      atom.vy += (Math.random() - 0.5) * tempMol + (flow.fy || 0) + plumeVy;
+      atom.vz += (Math.random() - 0.5) * tempMol * Z_MOL_NOISE_RATIO + (flow.fz || 0) + plumeVz;
       atom.vx *= drag;
       atom.vy *= drag;
       atom.vz *= drag;
+      if (!Number.isFinite(atom.x)) atom.x = worldW * 0.5;
+      if (!Number.isFinite(atom.y)) atom.y = worldH * 0.5;
+      if (!Number.isFinite(atom.z)) atom.z = 0;
       atom.x += atom.vx;
       atom.y += atom.vy;
       atom.z += atom.vz;
@@ -1726,8 +1819,8 @@ function stepSimulation() {
     mol.rotX += mol.vRotX;
     mol.rotY += mol.vRotY;
 
-    // 結合次数を事前配列化（bonds.filterのO(B)ループを廃止）
-    const deg = new Uint8Array(state.maxMolAtoms + 16);
+  // 結合次数を事前配列化（bonds.filterのO(B)ループを廃止）
+    const deg = new Uint8Array(Math.max(atoms.length, state.maxMolAtoms) + 16);
     for (let bi = 0; bi < bonds.length; bi++) {
       deg[bonds[bi].a]++;
       deg[bonds[bi].b]++;
@@ -1745,8 +1838,10 @@ function stepSimulation() {
     for (let ai = 0; ai < origAtomCount; ai++) {
       const atom = atoms[ai];
       if (atom.slotAtom) {
-        if (Math.random() < state.temperature * 0.0012) {
+        const slotOverValence = atom.slotAtom.type !== atom.type && (ELEMENTS[atom.slotAtom.type]?.valence ?? 1) < deg[ai];
+        if (slotOverValence || Math.random() < state.temperature * 0.0012) {
           const released = atom.slotAtom;
+
           atom.slotAtom = null;
           released.vx = (Math.random() - 0.5) * 1.5;
           released.vy = (Math.random() - 0.5) * 1.5;
@@ -1797,9 +1892,10 @@ function stepSimulation() {
               }
 
 
-              if (state.molecules.length < 45) {
+             if (state.molecules.length < 45) {
                 const mutationChance = state.temperature * 0.08;
-                if (mono.type === atom.type || Math.random() < mutationChance) {
+                const canHoldValence = (ELEMENTS[mono.type]?.valence ?? 1) >= deg[ai];
+                if (mono.type === atom.type || (canHoldValence && Math.random() < mutationChance)) {
                   atom.slotAtom = mono;
                   monoAlive[mi] = 0;
                   monoRemoved = true;
@@ -1865,10 +1961,17 @@ function stepSimulation() {
         });
 
 
+      const MUTATED_REST_PADDING = 10;
         const daughterBonds = bonds.map(b => {
           const mutTorsion = b.torsion + (Math.random() - 0.5) * state.temperature * 0.25;
-          return makeBond(b.a, b.b, b.restLen, Math.max(-1.0, Math.min(1.0, mutTorsion)));
+          const da1 = daughterAtoms[b.a];
+          const da2 = daughterAtoms[b.b];
+          const typeChanged = da1.type !== atoms[b.a].type || da2.type !== atoms[b.b].type;
+          const nextRestLen = typeChanged ? (da1.r + da2.r + MUTATED_REST_PADDING) : b.restLen;
+          return makeBond(b.a, b.b, nextRestLen, Math.max(-1.0, Math.min(1.0, mutTorsion)));
         });
+
+
         state.molecules.push({
           id: state.nextMolId++,
           atoms: daughterAtoms,
@@ -1883,7 +1986,8 @@ function stepSimulation() {
       }
     }
 
-    mol.avgSpeed = Math.hypot(molVx / atoms.length, molVy / atoms.length);
+  const rawSpeed = atoms.length > 0 ? Math.hypot(molVx / atoms.length, molVy / atoms.length) : 0;
+    mol.avgSpeed = Number.isFinite(rawSpeed) ? rawSpeed : 0;
     if (mol.isSymmetric) {
       symSpeedSum += mol.avgSpeed;
       symCount++;
@@ -1921,27 +2025,42 @@ function stepSimulation() {
       }
     }
 
-    // 4-7b. 分子内結合（同一分子内の空き結合手同士が近づいたときに自然閉環）
+   // 4-7b. 分子内結合（同一分子内の空き結合手同士が近づいたときに自然閉環）
     if (!molBroken && atoms.length >= 3 && state.rebindRate > 0) {
+      const RING_TOUCH_PADDING = 13;
+      const TRIANGLE_TOUCH_RATIO = 1.45;
+      const RING_REST_PADDING = 10;
       let closed = false;
       for (let i = 0; i < atoms.length && !closed; i++) {
         const a1 = atoms[i];
-        if (deg[i] >= ELEMENTS[a1.type].valence) continue;
+        if (deg[i] >= getEffectiveValence(a1)) continue;
         for (let j = i + 1; j < atoms.length; j++) {
           const a2 = atoms[j];
-          if (deg[j] >= ELEMENTS[a2.type].valence) continue;
-        const dx = a2.x - a1.x;
+          if (deg[j] >= getEffectiveValence(a2)) continue;
+          let already = false;
+          let sharesNeighbor = false;
+          const nbsI = neighborLists[i];
+          const nbsJ = neighborLists[j];
+          for (let bi = 0; bi < bonds.length; bi++) {
+            const b = bonds[bi];
+            if ((b.a === i && b.b === j) || (b.a === j && b.b === i)) { already = true; break; }
+          }
+          if (already) continue;
+          if (nbsI && nbsJ) {
+            for (let ni = 0; ni < nbsI.length; ni++) {
+              if (nbsJ.indexOf(nbsI[ni]) !== -1) { sharesNeighbor = true; break; }
+            }
+          }
+          const dx = a2.x - a1.x;
           const dy = a2.y - a1.y;
           const dz = (a2.z || 0) - (a1.z || 0);
-          const touchDist = (a1.r + a2.r) * 1.45;
+          const touchDist = sharesNeighbor
+            ? (a1.r + a2.r) * TRIANGLE_TOUCH_RATIO
+            : (a1.r + a2.r + RING_TOUCH_PADDING);
           if (dx * dx + dy * dy + dz * dz < touchDist * touchDist) {
-            let already = false;
-            for (let bi = 0; bi < bonds.length; bi++) {
-              const b = bonds[bi];
-              if ((b.a === i && b.b === j) || (b.a === j && b.b === i)) { already = true; break; }
-            }
-            if (!already && Math.random() < state.rebindRate * 0.25) {
-              const restLen = Math.max(16, (a1.r + a2.r) * 1.25);
+            const pairScale = Math.max(0.35, Math.min(1.35, getBondStrength(a1.type, a2.type)));
+            if (Math.random() < state.rebindRate * 0.25 * pairScale) {
+              const restLen = a1.r + a2.r + RING_REST_PADDING;
               bonds.push(makeBond(i, j, restLen, (Math.random() - 0.5) * 0.4));
               closed = true;
               break;
@@ -1977,10 +2096,10 @@ function stepSimulation() {
     monomers.length = w;
   }
 
-  // 4-8. 空き価数を持つ原子同士の接近による結合・再結合、クーロン力、結合線バリア
-  if (state.rebindRate > 0) {
+// 4-8. 空き価数を持つ原子同士の接近による結合・再結合、クーロン力、結合線バリア
+  {
     // 4-8a. フリーモノマー同士の結合（空間グリッドで近傍のみ検索）
-    if (monomers.length >= 2) {
+    if (state.rebindRate > 0 && monomers.length >= 2) {
       ensureGridCapacity(worldW, worldH, monomers.length, 0, 0, 0);
       _grid.monoHead.fill(-1, 0, cellCount);
       const mUsed = new Uint8Array(monomers.length);
@@ -2023,8 +2142,9 @@ function stepSimulation() {
                   const vz = midZ - (geysers[gi].z || 0);
                   if (vx * vx + vy * vy + vz * vz < ventProxSq) { nearVent = true; break; }
                 }
-                const energyFactor = (nearVent ? 1.35 : 0.75) * (0.5 + state.temperature);
-                if (Math.random() < state.rebindRate * 0.08 * energyFactor) {
+               const energyFactor = (nearVent ? 1.35 : 0.75) * (0.5 + state.temperature);
+                const pairScale = Math.max(0.35, Math.min(1.35, getBondStrength(m1.type, m2.type)));
+                if (Math.random() < state.rebindRate * 0.08 * energyFactor * pairScale) {
                   state.molecules.push({
                     id: state.nextMolId++,
                     atoms: [m1, m2],
@@ -2088,11 +2208,12 @@ function stepSimulation() {
       pCount++;
     }
 
-    // 4-8a2. 短距離クーロン力（空間グリッドにより半径65px近傍の9セルのみ計算）
+  // 4-8a2. 短距離クーロン力（空間グリッドにより半径65px近傍の9セルのみ計算）
     if (state.coulombEnabled) {
       const cutoff = 65;
       const cutoffSq = cutoff * cutoff;
-      const kCoulomb = 18.0;
+      const COULOMB_REF_MASS = 2.6;
+      const kCoulomb = 18.0 * COULOMB_REF_MASS;
 
       for (let i = 0; i < pCount; i++) {
         const p1 = partList[i];
@@ -2123,17 +2244,19 @@ function stepSimulation() {
               const minDist = (p1.r + p2.r) * 1.1;
               const effDist = dist > minDist ? dist : minDist;
               const fade = 1 - dist / cutoff;
-              const force = (kCoulomb * q1 * q2 * fade) / (effDist * effDist);
+             const force = (kCoulomb * q1 * q2 * fade) / (effDist * effDist);
               const fx = (dx / dist) * force;
               const fy = (dy / dist) * force;
               const fz = (dz / dist) * force;
+              const invM1 = 1 / (p1.mass || 1);
+              const invM2 = 1 / (p2.mass || 1);
 
-              p1.vx -= fx;
-              p1.vy -= fy;
-              if (p1.vz !== undefined) p1.vz -= fz;
-              p2.vx += fx;
-              p2.vy += fy;
-              if (p2.vz !== undefined) p2.vz += fz;
+              p1.vx -= fx * invM1;
+              p1.vy -= fy * invM1;
+              if (p1.vz !== undefined) p1.vz -= fz * invM1;
+              p2.vx += fx * invM2;
+              p2.vy += fy * invM2;
+              if (p2.vz !== undefined) p2.vz += fz * invM2;
             }
           }
         }
@@ -2187,25 +2310,34 @@ function stepSimulation() {
               const distSq = nx * nx + ny * ny + nz * nz;
               const barrierDist = p.r + 3.5;
 
-              if (distSq < barrierDist * barrierDist && distSq > 0.0001) {
+             if (distSq < barrierDist * barrierDist && distSq > 0.0001) {
+                const BARRIER_STIFFNESS = 0.42;
                 const dist = Math.sqrt(distSq);
-                const push = (barrierDist - dist) * 0.28;
+                const overlap = barrierDist - dist;
                 const ux = nx / dist;
                 const uy = ny / dist;
                 const uz = nz / dist;
 
-                p.vx += ux * push;
-                p.vy += uy * push;
-                if (p.vz !== undefined) p.vz += uz * push;
+                const w1 = 1 - t;
+                const w2 = t;
+                const invMp = 1 / (p.mass || 1);
+                const invM1 = 1 / (a1.mass || 1);
+                const invM2 = 1 / (a2.mass || 1);
+                const impulse = (overlap * BARRIER_STIFFNESS) / (invMp + w1 * w1 * invM1 + w2 * w2 * invM2);
 
-                const r1 = (1 - t) * 0.5;
-                const r2 = t * 0.5;
-                a1.vx -= ux * push * r1;
-                a1.vy -= uy * push * r1;
-                a1.vz -= uz * push * r1;
-                a2.vx -= ux * push * r2;
-                a2.vy -= uy * push * r2;
-                a2.vz -= uz * push * r2;
+                const dvP = impulse * invMp;
+                p.vx += ux * dvP;
+                p.vy += uy * dvP;
+                if (p.vz !== undefined) p.vz += uz * dvP;
+
+                const dv1 = impulse * w1 * invM1;
+                const dv2 = impulse * w2 * invM2;
+                a1.vx -= ux * dv1;
+                a1.vy -= uy * dv1;
+                a1.vz -= uz * dv1;
+                a2.vx -= ux * dv2;
+                a2.vy -= uy * dv2;
+                a2.vz -= uz * dv2;
               }
             }
           }
@@ -2213,10 +2345,10 @@ function stepSimulation() {
       }
     }
 
-    // 4-8b. 異なる分子の空き結合手同士の再結合（空き結合手原子だけを空間グリッド登録）
+   // 4-8b. 異なる分子の空き結合手同士の再結合（空き結合手原子だけを空間グリッド登録）
     _grid.openHead.fill(-1, 0, cellCount);
     let oCount = 0;
-    for (let mi = 0; mi < state.molecules.length; mi++) {
+    for (let mi = 0; state.rebindRate > 0 && mi < state.molecules.length; mi++) {
       const mol = state.molecules[mi];
       const atoms = mol.atoms;
       if (atoms.length >= state.maxMolAtoms) continue;
@@ -2266,9 +2398,10 @@ function stepSimulation() {
             const dz = (a1.z || 0) - (a2.z || 0);
             const reach = a1.r + a2.r + 12;
 
-            if (dx * dx + dy * dy + dz * dz < reach * reach) {
+          if (dx * dx + dy * dy + dz * dz < reach * reach) {
               const excitedBoost = ((a1.type === "Fe" && a1.valenceState === 3) || (a2.type === "Fe" && a2.valenceState === 3)) ? 1.5 : 1.0;
-              if (Math.random() < state.rebindRate * 0.12 * excitedBoost) {
+              const pairScale = Math.max(0.35, Math.min(1.35, getBondStrength(a1.type, a2.type)));
+              if (Math.random() < state.rebindRate * 0.12 * excitedBoost * pairScale) {
                 const offset = molA.atoms.length;
                 for (let k = 0; k < molB.atoms.length; k++) molA.atoms.push(molB.atoms[k]);
                 for (let k = 0; k < molB.bonds.length; k++) {
@@ -2505,6 +2638,7 @@ function getConvectionFlow(x, y, z = 0) {
   return { fx, fy, fz };
 }
 // 結合破断時に分子の連結成分を判定し、分裂または単体原子へ還元する
+
 function splitMoleculeIfDisconnected(mIdx) {  const mol = state.molecules[mIdx];
   const n = mol.atoms.length;
   const adj = Array.from({ length: n }, () => []);
@@ -3310,7 +3444,8 @@ function ensureDetailInspectorDom(mainCanvas) {
     hud.innerHTML = [
       '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(148,163,184,0.25);padding-bottom:4px;margin-bottom:6px;">',
      '<span style="font-weight:bold;color:#38bdf8;">MOLECULE INSPECTOR</span>',
-      '<span style="display:inline-flex;gap:4px;">',
+     '<span style="display:inline-flex;gap:4px;">',
+      '<button id="btn-zap-mol" type="button" style="background:rgba(56,189,248,0.18);color:#fde047;border:1px solid rgba(250,204,21,0.55);border-radius:3px;padding:1px 6px;font:10px monospace;cursor:pointer;">ZAP</button>',
       '<button id="btn-copy-mol-info" type="button" style="background:rgba(30,41,59,0.9);color:#7dd3fc;border:1px solid rgba(56,189,248,0.45);border-radius:3px;padding:1px 6px;font:10px monospace;cursor:pointer;">COPY->AI</button>',
       '<button id="btn-clear-mol-lock" type="button" style="background:rgba(30,41,59,0.9);color:#cbd5e1;border:1px solid rgba(148,163,184,0.35);border-radius:3px;padding:1px 6px;font:10px monospace;cursor:pointer;">CLEAR</button>',
       '</span>',
@@ -3354,6 +3489,48 @@ function ensureDetailInspectorDom(mainCanvas) {
           state.inspectorZoom = Math.max(0.5, Math.min(4.0, Number(nextZoom.toFixed(3))));
         }
       }, { passive: false });
+    }
+
+const zapBtn = document.getElementById("btn-zap-mol");
+    if (zapBtn) {
+      zapBtn.addEventListener("click", () => {
+        const mol = (state.molecules || []).find(m => m.id === state.selectedMolId);
+        if (!mol || !mol.atoms || mol.atoms.length === 0) return;
+        let cx = 0, cy = 0, cz = 0;
+        for (let i = 0; i < mol.atoms.length; i++) {
+          cx += mol.atoms[i].x || 0;
+          cy += mol.atoms[i].y || 0;
+          cz += mol.atoms[i].z || 0;
+        }
+        cx /= mol.atoms.length;
+        cy /= mol.atoms.length;
+        cz /= mol.atoms.length;
+
+        const ZAP_COUNT = 12;
+        const ZAP_RADIUS = 14;
+        const ZAP_SPEED = 2.4;
+        const ZAP_ENERGY = 0.85;
+        const ZAP_LIFE = 45;
+        state.pulses.push({ x: cx, y: cy, r: 6, alpha: 0.95 });
+        for (let i = 0; i < ZAP_COUNT; i++) {
+          const theta = (Math.PI * 2 * i) / ZAP_COUNT;
+          const phi = ((i % 3) - 1) * 0.6;
+          const dx = Math.cos(theta) * Math.cos(phi);
+          const dy = Math.sin(theta) * Math.cos(phi);
+          const dz = Math.sin(phi);
+          state.photons.push({
+            x: cx + dx * ZAP_RADIUS,
+            y: cy + dy * ZAP_RADIUS,
+            z: cz + dz * ZAP_RADIUS,
+            vx: -dx * ZAP_SPEED,
+            vy: -dy * ZAP_SPEED,
+            vz: -dz * ZAP_SPEED,
+            energy: ZAP_ENERGY,
+            life: ZAP_LIFE,
+            kind: "excite"
+          });
+        }
+      });
     }
 
   const clearBtn = document.getElementById("btn-clear-mol-lock");
@@ -3570,8 +3747,10 @@ function pickInspectorAnchorAtom(mol) {
   return bestAtom;
 }
 
-function renderSelectedMoleculeInspector() {  bindMoleculeSelectionOnce();
+function renderSelectedMoleculeInspector()
+ {  bindMoleculeSelectionOnce();
   ensureBatchScannerDom();
+  tickAutoBatchScan();
   const mainCanvas = getMainSimCanvas();
   if (!mainCanvas) return;
 
@@ -4188,18 +4367,61 @@ const matchRes = lookupKnownMolecule(mol._cachedSignature);
   }
 }
 
-// オンデマンド全分子一斉スキャン（[SCAN] ボタン＆結果パネル）
+// オンデマンド＆自動追従 全分子一斉スキャン（[SCAN] ボタン＆結果パネル）
 const BATCH_SCAN_CONFIG = {
   maxDisplayRows: 40,
   panelWidthPx: 330,
   panelMaxHeightPx: 420,
-  autoCenterCamera: false
+  autoCenterCamera: false,
+  autoScanIntervalMs: 1000,
+  pauseAutoScanOnHover: true,
+  pauseAutoScanWhenStopped: true,
+  btnLabelIdle: "[SCAN]",
+  btnLabelAuto: "[SCAN:ON]",
+  btnColorIdle: "#6ee7b7",
+  btnColorAuto: "#fde047",
+  btnBorderIdle: "rgba(52, 211, 153, 0.55)",
+  btnBorderAuto: "rgba(250, 204, 21, 0.85)"
 };
 
 const batchScanState = {
   lastReportText: "",
-  cycleCursorBySig: new Map()
+  cycleCursorBySig: new Map(),
+  autoScanEnabled: false,
+  lastScanTimestamp: 0,
+  lastScannedTick: -1,
+  isPanelHovered: false
 };
+
+function syncBatchScanButtonStyle() {
+  const scanBtn = document.getElementById("btn-batch-scan");
+  if (!scanBtn) return;
+  const active = batchScanState.autoScanEnabled;
+  scanBtn.textContent = active ? BATCH_SCAN_CONFIG.btnLabelAuto : BATCH_SCAN_CONFIG.btnLabelIdle;
+  scanBtn.style.color = active ? BATCH_SCAN_CONFIG.btnColorAuto : BATCH_SCAN_CONFIG.btnColorIdle;
+  scanBtn.style.borderColor = active ? BATCH_SCAN_CONFIG.btnBorderAuto : BATCH_SCAN_CONFIG.btnBorderIdle;
+}
+
+function tickAutoBatchScan() {
+  if (!batchScanState.autoScanEnabled) return;
+  const panel = document.getElementById("batch-scan-panel");
+  if (!panel || panel.style.display === "none") {
+    batchScanState.autoScanEnabled = false;
+    batchScanState.isPanelHovered = false;
+    syncBatchScanButtonStyle();
+    return;
+  }
+  if (BATCH_SCAN_CONFIG.pauseAutoScanOnHover && batchScanState.isPanelHovered) return;
+  if (BATCH_SCAN_CONFIG.pauseAutoScanWhenStopped && typeof state.timeScale === "number" && state.timeScale === 0) return;
+
+  const now = performance.now();
+  if (now - batchScanState.lastScanTimestamp < BATCH_SCAN_CONFIG.autoScanIntervalMs) return;
+  if (typeof state.simTicks === "number" && state.simTicks === batchScanState.lastScannedTick) return;
+
+  batchScanState.lastScanTimestamp = now;
+  batchScanState.lastScannedTick = typeof state.simTicks === "number" ? state.simTicks : -1;
+  runBatchMoleculeScan();
+}
 
 function ensureBatchScannerDom() {
   if (!document.getElementById("btn-batch-scan")) {
@@ -4209,15 +4431,22 @@ function ensureBatchScannerDom() {
       const scanBtn = document.createElement("button");
       scanBtn.id = "btn-batch-scan";
       scanBtn.type = "button";
-      scanBtn.textContent = "[SCAN]";
-      scanBtn.title = "反応槽内の全分子を一斉スキャンして既知化合物を一覧表示";
+      scanBtn.textContent = BATCH_SCAN_CONFIG.btnLabelIdle;
+      scanBtn.title = "反応槽内の全分子を自動一斉スキャン（再クリックで一時停止）";
       if (reportBtn.className) scanBtn.className = reportBtn.className;
-      scanBtn.style.borderColor = "rgba(52, 211, 153, 0.55)";
-      scanBtn.style.color = "#6ee7b7";
+      scanBtn.style.borderColor = BATCH_SCAN_CONFIG.btnBorderIdle;
+      scanBtn.style.color = BATCH_SCAN_CONFIG.btnColorIdle;
       scanBtn.addEventListener("mousedown", (e) => e.stopPropagation());
       scanBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        runBatchMoleculeScan();
+        batchScanState.autoScanEnabled = !batchScanState.autoScanEnabled;
+        batchScanState.isPanelHovered = false;
+        syncBatchScanButtonStyle();
+        if (batchScanState.autoScanEnabled) {
+          batchScanState.lastScanTimestamp = performance.now();
+          batchScanState.lastScannedTick = typeof state.simTicks === "number" ? state.simTicks : -1;
+          runBatchMoleculeScan();
+        }
       });
       reportBtn.parentElement.insertBefore(scanBtn, reportBtn.nextSibling);
     }
@@ -4251,6 +4480,12 @@ function ensureBatchScannerDom() {
 
     panel.addEventListener("mousedown", (e) => e.stopPropagation());
     panel.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
+    panel.addEventListener("pointerenter", (e) => {
+      if (e.pointerType === "mouse") batchScanState.isPanelHovered = true;
+    });
+    panel.addEventListener("pointerleave", (e) => {
+      if (e.pointerType === "mouse") batchScanState.isPanelHovered = false;
+    });
     document.body.appendChild(panel);
   }
   return panel;
@@ -4296,6 +4531,9 @@ function focusMoleculeBySignature(targetSig) {
 
 function runBatchMoleculeScan() {
   const panel = ensureBatchScannerDom();
+  const prevListEl = document.getElementById("batch-scan-list");
+  const prevScrollTop = prevListEl ? prevListEl.scrollTop : 0;
+
   const mols = Array.isArray(state.molecules) ? state.molecules : [];
   const totalMols = mols.length;
 
@@ -4312,7 +4550,14 @@ function runBatchMoleculeScan() {
     const bonds = m.bonds || [];
     if (bonds.length - m.atoms.length + 1 > 0) cyclicTotal++;
 
-    const topoKey = m.atoms.length + ":" + bonds.length;
+    let bondHash = 0;
+    for (let bi = 0; bi < bonds.length; bi++) {
+      const b = bonds[bi];
+      const lo = b.a < b.b ? b.a : b.b;
+      const hi = b.a < b.b ? b.b : b.a;
+      bondHash = (bondHash * 31 + lo * 131 + hi) | 0;
+    }
+    const topoKey = m.atoms.length + ":" + bonds.length + ":" + bondHash;
     if (m._cachedTopoKey !== topoKey) {
       m._cachedTopoKey = topoKey;
       m._cachedSignature = computeMoleculeSignature(m.atoms, bonds);
@@ -4355,7 +4600,7 @@ function runBatchMoleculeScan() {
   const reportLines = [
     "=== CHEMSIM2 BATCH MOLECULE SCAN ===",
     "TOTAL MOLECULES : " + totalMols + " (KNOWN: " + knownTotal + " [" + knownPct + "%], NOVEL: " + unknownTotal + ")",
-    "MATCH BREAKDOWN : EXACT=" + exactTotal + " / SKELETON=" + skeletonTotal + " / CYCLIC=" + cyclicTotal,
+    "KNOWN BREAKDOWN : EXACT=" + exactTotal + " / SKELETON=" + skeletonTotal + " | CYCLIC(ALL)=" + cyclicTotal,
     "--- IDENTIFIED SPECIES (" + ranked.length + " types) ---"
   ];
   for (let i = 0; i < ranked.length; i++) {
@@ -4394,13 +4639,16 @@ function runBatchMoleculeScan() {
     '</div>',
     '<div style="background:rgba(15,23,42,0.85);border:1px solid rgba(51,65,85,0.7);border-radius:4px;padding:6px;margin-bottom:6px;line-height:1.5;">',
     '<div>TOTAL: <span style="color:#f8fafc;font-weight:bold;">' + totalMols + '</span> | KNOWN: <span style="color:#34d399;font-weight:bold;">' + knownTotal + '</span> (' + knownPct + '%) | NOVEL: <span style="color:#94a3b8;">' + unknownTotal + '</span></div>',
-    '<div>EXACT: <span style="color:#34d399;">' + exactTotal + '</span> | SKELETON: <span style="color:#38bdf8;">' + skeletonTotal + '</span> | CYCLIC: <span style="color:#fbbf24;">' + cyclicTotal + '</span></div>',
+    '<div>EXACT: <span style="color:#34d399;">' + exactTotal + '</span> | SKELETON: <span style="color:#38bdf8;">' + skeletonTotal + '</span> | CYCLIC(ALL): <span style="color:#fbbf24;">' + cyclicTotal + '</span></div>',
     '</div>',
     '<div style="color:#64748b;font-size:10px;margin-bottom:4px;">行をクリックで該当個体をインスペクタ表示（複数時は巡回）</div>',
-    '<div style="overflow-y:auto;flex:1;padding-right:2px;">',
+    '<div id="batch-scan-list" style="overflow-y:auto;flex:1;padding-right:2px;">',
     rowsHtml || '<div style="color:#64748b;padding:12px;text-align:center;">現在、辞書に一致する既知分子はありません</div>',
     '</div>'
   ].join("");
+
+  const nextListEl = document.getElementById("batch-scan-list");
+  if (nextListEl && prevScrollTop > 0) nextListEl.scrollTop = prevScrollTop;
 
   panel.style.display = "flex";
 
@@ -4420,7 +4668,15 @@ function runBatchMoleculeScan() {
   }
 
   const closeBtn = document.getElementById("btn-scan-close");
-  if (closeBtn) closeBtn.addEventListener("click", (e) => { e.stopPropagation(); panel.style.display = "none"; });
+  if (closeBtn) {
+    closeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      panel.style.display = "none";
+      batchScanState.autoScanEnabled = false;
+      batchScanState.isPanelHovered = false;
+      if (typeof syncBatchScanButtonStyle === "function") syncBatchScanButtonStyle();
+    });
+  }
 
   const rowEls = panel.querySelectorAll(".batch-scan-row");
   for (let i = 0; i < rowEls.length; i++) {
@@ -4434,6 +4690,7 @@ function runBatchMoleculeScan() {
     });
   }
 }
+
 
 function loop() {
   for (let s = 0; s < state.timeScale; s++) {
@@ -4456,46 +4713,109 @@ document.getElementById("btn-spawn-soup").addEventListener("click", () => {
     createMolecule(mode, 100 + Math.random() * (state.width - 200), 100 + Math.random() * (state.height - 200));
   }
 });
-document.getElementById("btn-spawn-monomers").addEventListener("click", () => {
+const SPAWN_UI_CONFIG = {
+  labelSyncIds: ["btn-spawn-monomers"],
+  labelPrefix: "+",
+  labelSuffix: " 投入",
+  titleSuffix: "原子（現在設定1セット分）を追加投入",
+  minInitAtoms: 2,
+  maxInitAtoms: 16,
+  defaultMinAtoms: 3,
+  defaultMaxAtoms: 7,
+  spawnMarginPx: 100
+};
+
+function getInitCountsTotal(countsMap) {
+  let total = 0;
+  const syms = Object.keys(ELEMENTS);
+  for (let i = 0; i < syms.length; i++) {
+    const v = Math.max(0, Math.floor(Number(countsMap && countsMap[syms[i]]) || 0));
+    total += v;
+  }
+  return total;
+}
+
+function syncSpawnButtonLabels() {
+  const cfg = SPAWN_UI_CONFIG;
+  const total = getInitCountsTotal(state.initCounts);
+  const label = `${cfg.labelPrefix}${total}${cfg.labelSuffix}`;
+  const title = `${cfg.labelPrefix}${total}${cfg.titleSuffix}`;
+  for (let i = 0; i < cfg.labelSyncIds.length; i++) {
+    const btn = document.getElementById(cfg.labelSyncIds[i]);
+    if (!btn) continue;
+    btn.textContent = label;
+    btn.title = title;
+  }
+}
+
+const bindClickSafe = (id, handler) => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("click", handler);
+};
+
+bindClickSafe("btn-spawn-monomers", () => {
   spawnMonomers(state.initCounts);
 });
-document.getElementById("btn-spawn-add").addEventListener("click", () => {
+syncSpawnButtonLabels();bindClickSafe("btn-spawn-add", () => {
   spawnMonomers(state.initCounts);
 });
-document.getElementById("btn-spawn-reset").addEventListener("click", () => {
-  state.molecules = [];
-  state.monomers = [];
-  state.photons = [];
-  state.pulses = [];
+bindClickSafe("btn-spawn-reset", () => {
+  state.molecules.length = 0;
+  state.monomers.length = 0;
+  state.photons.length = 0;
+  state.pulses.length = 0;
+  if (Array.isArray(state.history)) state.history.length = 0;
   state.replications = 0;
   state.simTicks = 0;
+  state.lastSampleTick = 0;
+  state.kickCountWindow = 0;
+  state.kicksPerSec = 0;
+  state.nextMolId = 1;
+  state._lastGeyserTick = Infinity;
+
+  if ("selectedMolId" in state) state.selectedMolId = null;
+  if ("trackedAtomRef" in state) state.trackedAtomRef = null;
+  if ("trackedAtomId" in state) state.trackedAtomId = null;
+  if (Array.isArray(state.trackedHistory)) state.trackedHistory.length = 0;
+  if (typeof batchScanState !== "undefined") {
+    batchScanState.lastScannedTick = -1;
+    if (batchScanState.cycleCursorBySig) batchScanState.cycleCursorBySig.clear();
+  }
+
   spawnMonomers(state.initCounts);
-  const modes = ["SYMMETRIC", "ASYMMETRIC", "RANDOM"];
-const minA = Math.max(2, Math.min(16, Math.floor(Number(state.initMolMinAtoms) || 3)));
-  const maxA = Math.max(minA, Math.min(16, Math.floor(Number(state.initMolMaxAtoms) || 7)));
+  const cfg = SPAWN_UI_CONFIG;
+  const minA = Math.max(cfg.minInitAtoms, Math.min(cfg.maxInitAtoms, Math.floor(Number(state.initMolMinAtoms) || cfg.defaultMinAtoms)));
+  const maxA = Math.max(minA, Math.min(cfg.maxInitAtoms, Math.floor(Number(state.initMolMaxAtoms) || cfg.defaultMaxAtoms)));
+  const spanX = Math.max(cfg.spawnMarginPx, state.width - cfg.spawnMarginPx * 2);
+  const spanY = Math.max(cfg.spawnMarginPx, state.height - cfg.spawnMarginPx * 2);
   for (let i = 0; i < state.initMoleculeCount; i++) {
-    const mode = "RANDOM";
     const size = minA + Math.floor(Math.random() * (maxA - minA + 1));
-    const x = 100 + Math.random() * Math.max(100, state.width - 200);
-    const y = 100 + Math.random() * Math.max(100, state.height - 200);
-    createMolecule(mode, x, y, size);
+    const x = cfg.spawnMarginPx + Math.random() * spanX;
+    const y = cfg.spawnMarginPx + Math.random() * spanY;
+    createMolecule("RANDOM", x, y, size);
   }
 });
+
 function getElementBreakdown() {
-  const order = ["H", "C", "N", "O", "P", "S", "Mg", "Fe"];
-  const counts = { H: 0, C: 0, N: 0, O: 0, P: 0, S: 0, Mg: 0, Fe: 0 };
+  const order = Object.keys(ELEMENTS);
+  const counts = Object.create(null);
+  const add = (type) => {
+    if (!type) return;
+    counts[type] = (counts[type] || 0) + 1;
+  };
   for (const m of state.monomers) {
-    if (counts[m.type] !== undefined) counts[m.type]++;
+    add(m.type);
   }
   for (const mol of state.molecules) {
     for (const a of mol.atoms) {
-      if (counts[a.type] !== undefined) counts[a.type]++;
-      if (a.slotAtom && counts[a.slotAtom.type] !== undefined) {
-        counts[a.slotAtom.type]++;
-      }
+      add(a.type);
+      if (a.slotAtom) add(a.slotAtom.type);
     }
   }
-  return order.map(k => `${k}:${counts[k]}`).join(" ");
+  const active = order.filter(k => counts[k] > 0);
+  const extra = Object.keys(counts).filter(k => !ELEMENTS[k] && counts[k] > 0);
+  const list = active.concat(extra);
+  return list.length > 0 ? list.map(k => `${k}:${counts[k]}`).join(" ") : "NONE";
 }
 
 function buildAIReport() {
@@ -4506,6 +4826,32 @@ function buildAIReport() {
   let trapped = 0, noFe = 0, torsionSum = 0, bondTotal = 0;
   let symSpeed = 0, symCnt = 0, asymSpeed = 0, asymCnt = 0;
   const lineageCounts = {};
+  const formatLineageFormula = (atoms) => {
+    const counts = Object.create(null);
+    for (let i = 0; i < atoms.length; i++) {
+      const t = atoms[i].type;
+      counts[t] = (counts[t] || 0) + 1;
+    }
+    const syms = Object.keys(counts);
+    const hasCarbon = counts.C > 0;
+    syms.sort((a, b) => {
+      if (hasCarbon) {
+        if (a === "C") return -1;
+        if (b === "C") return 1;
+        if (a === "H") return -1;
+        if (b === "H") return 1;
+        return a.localeCompare(b);
+      }
+      const enDiff = (ELEMENTS[a]?.en ?? 2.0) - (ELEMENTS[b]?.en ?? 2.0);
+      return enDiff !== 0 ? enDiff : a.localeCompare(b);
+    });
+    let out = "";
+    for (let i = 0; i < syms.length; i++) {
+      const s = syms[i];
+      out += counts[s] > 1 ? (s + counts[s]) : s;
+    }
+    return out;
+  };
 
   for (const mol of state.molecules) {
     let hasFe = false;
@@ -4518,10 +4864,11 @@ function buildAIReport() {
       torsionSum += Math.abs(b.torsion);
       bondTotal++;
     }
-    if (mol.isSymmetric) { symSpeed += mol.avgSpeed; symCnt++; }
-    else { asymSpeed += mol.avgSpeed; asymCnt++; }
+   const spd = Number.isFinite(mol.avgSpeed) ? mol.avgSpeed : 0;
+    if (mol.isSymmetric) { symSpeed += spd; symCnt++; }
+    else { asymSpeed += spd; asymCnt++; }
 
-    const sig = mol.atoms.map(a => a.type).sort().join("");
+    const sig = formatLineageFormula(mol.atoms);
     lineageCounts[sig] = (lineageCounts[sig] || 0) + 1;
   }
 
@@ -4538,6 +4885,8 @@ function buildAIReport() {
   const avgTorsion = bondTotal > 0 ? (torsionSum / bondTotal).toFixed(2) : "0.00";
 
   return [
+
+
     "=== SCALE 04 // LIFE : AI STATUS REPORT ===",
     `ELAPSED: ${hh}:${mm}:${ss} (Ticks: ${state.simTicks})`,
     `ENV: Vent=${state.ventPower.toFixed(1)}, Temp=${state.temperature.toFixed(2)}, Drag=${state.drag.toFixed(3)}, Scale=${state.timeScale}x`,
@@ -4560,7 +4909,7 @@ function buildAIReport() {
 
 const AI_MENTOR_PROMPTS = Object.freeze({
   REPORT: [
-    "あなたは人工化学・複雑系・生命起源論に精通したツンデレの女性科学メンターです。",
+    "あなたは人工化学・複雑系・生命起源論に精通した科学メンターです。",
     "以下は、閉鎖系（質量保存）の分子動力学シミュレーター「CHEMSIM2」の反応槽全体の統計レポートです。",
     "",
     "【シミュレーターの物理前提】",
@@ -4574,7 +4923,7 @@ const AI_MENTOR_PROMPTS = Object.freeze({
     "--- ここからレポートデータ ---"
   ].join("\n"),
   INSPECTOR: [
-    "あなたは化学・生物学・複雑系科学に精通したツンデレの女性科学メンターです。",
+    "あなたは化学・生物学・複雑系科学に精通した科学メンターです。",
     "以下は、粗視化3D分子動力学シミュレーター「CHEMSIM2」から抽出した単一分子の観測データです。",
     "",
     "【シミュレーターの物理前提】",
@@ -4614,42 +4963,16 @@ state.history = [];
   state.kickCountWindow = 0;
   state.kicksPerSec = 0;
 });
+
 document.getElementById("slider-vent").addEventListener("input", e => {
   state.ventPower = parseFloat(e.target.value);
   document.getElementById("val-vent").textContent = state.ventPower.toFixed(1);
 });
 
 (() => {
-  const DEFAULT_POS_X = 0.48;
-  const DEFAULT_SPREAD = 0.22;
   const DEFAULT_PULSE = 0.80;
 
-  const sxEl = document.getElementById("slider-source-x");
-  const sxVal = document.getElementById("val-source-x");
-  if (sxEl && sxVal) {
-    const applySx = (raw) => {
-      const v = Math.max(0.12, Math.min(0.88, parseFloat(raw) || DEFAULT_POS_X));
-      state.sourcePosX = v;
-      sxVal.textContent = v.toFixed(2);
-    };
-    sxEl.addEventListener("input", e => applySx(e.target.value));
-    applySx(sxEl.value);
-  }
-
-  const spEl = document.getElementById("slider-source-spread");
-  const spVal = document.getElementById("val-source-spread");
-  if (spEl && spVal) {
-    const applySp = (raw) => {
-      const v = Math.max(0.06, Math.min(0.55, parseFloat(raw) || DEFAULT_SPREAD));
-      state.sourceSpread = v;
-      spVal.textContent = v.toFixed(2);
-    };
-    spEl.addEventListener("input", e => applySp(e.target.value));
-    applySp(spEl.value);
-  }
-
-  const mpEl = document.getElementById("slider-magma-pulse");
-  const mpVal = document.getElementById("val-magma-pulse");
+  const mpEl = document.getElementById("slider-magma-pulse");  const mpVal = document.getElementById("val-magma-pulse");
   if (mpEl && mpVal) {
     const applyMp = (raw) => {
       const parsed = parseFloat(raw);
@@ -4968,6 +5291,25 @@ const devLogs = [
       "【次回実装予定】"
     ]
   },
+
+ {
+    tag: "SCALE 04 // LIFE",
+    date: "15/12/2026",
+    title: "CHEMISIM_2",
+    details: [
+      "変更箇所 1：21元素の結合強度逆転の解消",
+      "変更箇所 2：deg 配列の境界保護と、複製変異時の超原子価・結合長破綻の防止（4-4〜4-6）",
+      "2-B：仮止めスロット吸着時の価数チェック（4-5）と変異結合長補正（4-6）",
+      "変更箇所 3：分子内自然閉環（4-7b）の距離逆転解消と3員環過酸化物の防止",
+      "変更箇所 4：rebindRate === 0 時のクーロン・バリア消失防止と結合確率の親和性反映（4-8a / 4-8b）",
+      "4-B：4-8a のペア強度反映 4-C：4-8b の rebindRate ガードとペア強度反映",
+      "変更箇所 5：クーロン力（4-8a2）と結合線バリア（4-8a3）の運動量保存化",
+
+      "【次回実装予定】"
+    ]
+  },
+
+
 
  {
     tag: "SCALE 04 // LIFE",
