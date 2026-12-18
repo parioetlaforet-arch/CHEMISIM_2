@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -288,6 +289,59 @@ input[type="range"],
       height: 88px !important;
     }
   }
+#hud-telemetry .telemetry-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid rgba(30, 41, 59, 0.85);
+  pointer-events: auto;
+}
+#hud-telemetry .telemetry-title {
+  font-size: 10px;
+  color: #64748b;
+  letter-spacing: 0.04em;
+}
+#hud-telemetry .telemetry-toggle-btn {
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 6px;
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 3px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+#hud-telemetry .telemetry-toggle-btn:hover {
+  color: #f8fafc;
+  border-color: rgba(56, 189, 248, 0.75);
+}
+#hud-telemetry.is-collapsed .telemetry-head {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+#hud-telemetry.is-collapsed > :not(.telemetry-head) {
+  display: none !important;
+}
+@media (pointer: coarse) {
+  #hud-telemetry .telemetry-toggle-btn {
+    padding: 5px 10px;
+  }
+}
+:root {
+  --scope-bottom-offset: 16px;
+  --scope-right-offset: 16px;
+}
+#hud-scopes {
+  position: fixed;
+  top: auto !important;
+  right: var(--scope-right-offset);
+  bottom: calc(var(--scope-bottom-offset) + env(safe-area-inset-bottom, 0px)) !important;
+}
 </style>
 </head>
 <body>
@@ -333,8 +387,12 @@ input[type="range"],
     CLICK CANVAS: DROP PHOTON PULSE
   </div>
 
-  <!-- 左上：透過テレメトリHUD -->
+<!-- 左上：透過テレメトリHUD -->
   <div id="hud-telemetry" class="hud-box">
+    <div class="telemetry-head">
+      <span class="telemetry-title">TELEMETRY</span>
+      <button type="button" id="btn-telemetry-toggle" class="telemetry-toggle-btn" aria-expanded="true" aria-controls="telemetry-box">CLOSE</button>
+    </div>
     <div class="telemetry" id="telemetry-box">
       MOLECULES: <span class="val" id="stat-mols">0</span> | ATOMS: <span class="val" id="stat-atoms">0</span><br>
       ELAPSED: <span class="val" id="stat-elapsed">00:00:00</span><br>
@@ -346,11 +404,11 @@ input[type="range"],
     </div>
   </div>
 
-  <!-- 右下：透過スコープHUD -->
+<!-- 右下：透過スコープHUD -->
   <div id="hud-scopes" class="hud-box">
-    <div style="font-size:10px; color:#94a3b8;">[SCOPE 1: RESOURCE] C:Mol G:Free Y:Trap R:NoFe</div>
+    <div id="scope-res-legend" style="font-size:10px; color:#94a3b8;"></div>
     <canvas id="scope-res" width="268" height="64" style="width:100%; height:64px; background:rgba(7,11,20,0.8); border:1px solid #1e293b; border-radius:4px;"></canvas>
-    <div style="font-size:10px; color:#94a3b8;">[SCOPE 2: EVOLUTION] O:Kick/s B:Tors P:Lineage</div>
+    <div id="scope-evo-legend" style="font-size:10px; color:#94a3b8;"></div>
     <canvas id="scope-evo" width="268" height="64" style="width:100%; height:64px; background:rgba(7,11,20,0.8); border:1px solid #1e293b; border-radius:4px;"></canvas>
   </div>
 
@@ -480,9 +538,23 @@ const WORLD_SCALE = 3;
 const DEFAULT_ZOOM = 1 / WORLD_SCALE;
 const MIN_ZOOM = Math.min(0.25, DEFAULT_ZOOM * 0.8);
 
+const WORLD_CONFIG = {
+  baseWidth: 1280,
+  baseHeight: 720,
+  scale: WORLD_SCALE,
+  minZoomPadding: 0.85,
+  fallbackMinZoom: 0.05,
+  maxFitZoom: 4.0
+};
+const FIXED_WORLD_WIDTH = WORLD_CONFIG.baseWidth * WORLD_CONFIG.scale;
+const FIXED_WORLD_HEIGHT = WORLD_CONFIG.baseHeight * WORLD_CONFIG.scale;
+
 const state = {
-  width: 800,
-  height: 600,
+  width: FIXED_WORLD_WIDTH,
+  height: FIXED_WORLD_HEIGHT,
+  defaultZoom: DEFAULT_ZOOM,
+  minZoom: MIN_ZOOM,
+  _cameraFitted: false,
   ventPower: 1.0,
   geyserCount: 3,
 bondStrengthScale: 1.0,
@@ -541,10 +613,35 @@ const ctx = canvas.getContext("2d");
 
 function resize() {
   const wrap = document.getElementById("stage-wrap");
-  canvas.width = wrap.clientWidth;
-  canvas.height = wrap.clientHeight;
-  state.width = canvas.width * WORLD_SCALE;
-  state.height = canvas.height * WORLD_SCALE;
+  if (!wrap) return;
+  const cw = wrap.clientWidth;
+  const ch = wrap.clientHeight;
+  if (cw <= 0 || ch <= 0) return;
+
+  canvas.width = cw;
+  canvas.height = ch;
+
+  // 反応槽の物理サイズ（密度・壁距離）は端末に依存せず固定
+  state.width = FIXED_WORLD_WIDTH;
+  state.height = FIXED_WORLD_HEIGHT;
+
+  // 画面内に反応槽全体が収まるズーム倍率を算出
+  const fitZoom = Math.min(cw / state.width, ch / state.height);
+  const clampedFitZoom = Math.max(WORLD_CONFIG.fallbackMinZoom, Math.min(WORLD_CONFIG.maxFitZoom, fitZoom));
+  state.defaultZoom = clampedFitZoom;
+  state.minZoom = Math.max(
+    WORLD_CONFIG.fallbackMinZoom,
+    Math.min(MIN_ZOOM, clampedFitZoom * WORLD_CONFIG.minZoomPadding)
+  );
+
+  if (!state._cameraFitted) {
+    state.camZoom = clampedFitZoom;
+    state.camPanX = 0;
+    state.camPanY = 0;
+    state._cameraFitted = true;
+  } else if (state.camZoom < state.minZoom) {
+    state.camZoom = state.minZoom;
+  }
 }
 
 window.addEventListener("resize", resize);
@@ -2520,20 +2617,72 @@ function stepSimulation() {
         if (counts[t] !== undefined) counts[t]++;
       }
 
+     const ELEM_HUD_CONFIG = {
+        headerText: "ELEMENTS (TOTAL):",
+        headerColor: "#64748b",
+        headerMarginBottom: "2px",
+        activeTextColor: "#e2e8f0",
+        inactiveTextColor: "#475569",
+        inactiveBarColor: "transparent",
+        indicatorHeight: "2px",
+        indicatorPaddingBottom: "1px",
+        rowGap: "2px",
+        colGap: "4px",
+        cellJustify: "start"
+      };
+
       const cells = allSyms.map((sym) => {
         const n = counts[sym];
-        const color = n > 0 ? "#e2e8f0" : "#475569";
-        return `<span style="color:${color};white-space:nowrap;">${sym}:${n}</span>`;
+        const isActive = n > 0;
+        const textColor = isActive ? ELEM_HUD_CONFIG.activeTextColor : ELEM_HUD_CONFIG.inactiveTextColor;
+        const barColor = isActive ? (ELEMENTS[sym]?.color || ELEM_HUD_CONFIG.activeTextColor) : ELEM_HUD_CONFIG.inactiveBarColor;
+        return `<span style="color:${textColor};border-bottom:${ELEM_HUD_CONFIG.indicatorHeight} solid ${barColor};padding-bottom:${ELEM_HUD_CONFIG.indicatorPaddingBottom};justify-self:${ELEM_HUD_CONFIG.cellJustify};white-space:nowrap;">${sym}:${n}</span>`;
       }).join("");
 
       elemEl.innerHTML =
-        `<div style="color:#64748b;margin-bottom:2px;">ELEMENTS (TOTAL):</div>` +
-        `<div style="display:grid;grid-template-columns:repeat(${GRID_COLUMNS},minmax(0,1fr));gap:1px 4px;">${cells}</div>`;
+        `<div style="color:${ELEM_HUD_CONFIG.headerColor};margin-bottom:${ELEM_HUD_CONFIG.headerMarginBottom};">${ELEM_HUD_CONFIG.headerText}</div>` +
+        `<div style="display:grid;grid-template-columns:repeat(${GRID_COLUMNS},minmax(0,1fr));gap:${ELEM_HUD_CONFIG.rowGap} ${ELEM_HUD_CONFIG.colGap};">${cells}</div>`;
     }
   }
 }
 
+const SCOPE_CONFIG = {
+  res: {
+    canvasId: "scope-res",
+    legendId: "scope-res-legend",
+    title: "[SCOPE 1: RESOURCE]",
+    series: [
+      { key: "mols",    label: "Mol",  color: "#38bdf8" },
+      { key: "free",    label: "Free", color: "#34d399" },
+      { key: "trapped", label: "Trap", color: "#facc15" },
+      { key: "noFe",    label: "NoFe", color: "#f87171" }
+    ]
+  },
+  evo: {
+    canvasId: "scope-evo",
+    legendId: "scope-evo-legend",
+    title: "[SCOPE 2: EVOLUTION]",
+    series: [
+      { key: "kicks",    label: "Kick/s",  color: "#fb923c" },
+      { key: "torsion",  label: "Tors",    color: "#60a5fa" },
+      { key: "lineages", label: "Lineage", color: "#c084fc" }
+    ]
+  }
+};
+
+function syncScopeLegend(cfg) {
+  const el = document.getElementById(cfg.legendId);
+  if (!el || el.childElementCount > 0) return;
+  const items = cfg.series
+    .map(s => `<span style="color:${s.color}; font-weight:bold;">${s.label}</span>`)
+    .join(" ");
+  el.innerHTML = `<span>${cfg.title}</span> ${items}`;
+}
+
 function renderScopes() {
+  syncScopeLegend(SCOPE_CONFIG.res);
+  syncScopeLegend(SCOPE_CONFIG.evo);
+
   const hist = state.history;
   if (hist.length < 2) return;
 
@@ -2568,22 +2717,22 @@ function renderScopes() {
   };
 
   const maxRes = Math.max(20, ...hist.map(d => Math.max(d.mols, d.free, d.trapped)));
-  drawScope("scope-res", [
-    { key: "mols",    color: "#38bdf8", max: maxRes },
-    { key: "free",    color: "#34d399", max: maxRes },
-    { key: "trapped", color: "#facc15", max: maxRes },
-    { key: "noFe",    color: "#f87171", max: maxRes }
-  ]);
+  drawScope(
+    SCOPE_CONFIG.res.canvasId,
+    SCOPE_CONFIG.res.series.map(s => ({ ...s, max: maxRes }))
+  );
 
   const maxKicks = Math.max(5, ...hist.map(d => d.kicks));
   const maxLin = Math.max(5, ...hist.map(d => d.lineages));
-  drawScope("scope-evo", [
-    { key: "kicks",    color: "#fb923c", max: maxKicks },
-    { key: "torsion",  color: "#60a5fa", max: 1.0 },
-    { key: "lineages", color: "#c084fc", max: maxLin }
-  ]);
+  const evoMaxMap = { kicks: maxKicks, torsion: 1.0, lineages: maxLin };
+  drawScope(
+    SCOPE_CONFIG.evo.canvasId,
+    SCOPE_CONFIG.evo.series.map(s => ({ ...s, max: evoMaxMap[s.key] }))
+  );
 }
 
+syncScopeLegend(SCOPE_CONFIG.res);
+syncScopeLegend(SCOPE_CONFIG.evo);
 
 // 3Dランダム配置された各噴出口（熱源）から駆動される3Dプルーム＆攪拌対流ベクトル
 function getConvectionFlow(x, y, z = 0) {
@@ -3001,10 +3150,10 @@ const perspBoost = Math.max(1.0, Math.min(2.5, state.perspBoost ?? 1.3));
   const childBonds = [];
   const stretchLabels = [];
 
-  if (lodOverview) {
+ if (lodOverview) {
     // 俯瞰モード（zoom < 0.7）：5000個全体を最速で俯瞰するため軽量2D一括バッチを維持
     ctx.strokeStyle = "rgba(148, 163, 184, 0.55)";
-    ctx.lineWidth = 1.8;
+    ctx.lineWidth = Math.max(1.8, 0.8 * invZoom);
     ctx.beginPath();
     for (let mi = 0, mLen = state.molecules.length; mi < mLen; mi++) {
       const mol = state.molecules[mi];
@@ -3068,9 +3217,11 @@ const perspBoost = Math.max(1.0, Math.min(2.5, state.perspBoost ?? 1.3));
         if (ax < minX) minX = ax;
         if (ax > maxX) maxX = ax;
         if (ay < minY) minY = ay;
-        if (ay > maxY) maxY = ay;
+       if (ay > maxY) maxY = ay;
       }
-      if (maxX + 40 < viewMinX || minX - 40 > viewMaxX || maxY + 40 < viewMinY || minY - 40 > viewMaxY) {
+      const projPad = Math.max(maxX - minX, maxY - minY) * 0.5 * Math.max(0, maxProjScale - 1);
+      const cullMargin = 40 + projPad;
+      if (maxX + cullMargin < viewMinX || minX - cullMargin > viewMaxX || maxY + cullMargin < viewMinY || minY - cullMargin > viewMaxY) {
         continue;
       }
       cx /= aLen;
@@ -3095,12 +3246,12 @@ const perspBoost = Math.max(1.0, Math.min(2.5, state.perspBoost ?? 1.3));
         const y2 = ly * cosX - z1 * sinX;
         const z2 = ly * sinX + z1 * cosX;
 
-    const worldZ = cz + z2;
+  const worldZ = cz + z2;
         const dz = Math.max(80, PERSP_DIST - worldZ);
         const pScale = Math.max(minProjScale, Math.min(maxProjScale, PERSP_DIST / dz));
 
-        const px = halfW + (cx + x1 - halfW) * pScale;
-        const py = halfH + (cy + y2 - halfH) * pScale;
+        const px = cx + x1 * pScale;
+        const py = cy + y2 * pScale;
 
         projAtoms[ai] = { a, px, py, depth: dz, scale: pScale };
         drawList3D.push({ kind: 0, depth: dz, a, px, py, scale: pScale });
@@ -3289,58 +3440,74 @@ function getMainSimCanvas() {
   );
 }
 
+const MOL_PICK_CONFIG = {
+  coarseHitRadius: 88,
+  fineHitRadius: 48,
+  deselectRadius: 120
+};
+
+function selectMoleculeAt(clientX, clientY) {
+  const mainCanvas = getMainSimCanvas();
+  if (!mainCanvas || !Array.isArray(state.molecules) || state.molecules.length === 0) return false;
+  const rect = mainCanvas.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return false;
+
+  const scaleX = mainCanvas.width / rect.width;
+  const scaleY = mainCanvas.height / rect.height;
+  const clickCanvasX = (clientX - rect.left) * scaleX;
+  const clickCanvasY = (clientY - rect.top) * scaleY;
+
+  const zoom = state.camZoom || 1;
+  const invZoom = 1 / zoom;
+  const halfW = state.width * 0.5;
+  const halfH = state.height * 0.5;
+  const worldX = (clickCanvasX - mainCanvas.width * 0.5 - (state.camPanX || 0)) * invZoom + halfW;
+  const worldY = (clickCanvasY - mainCanvas.height * 0.5 - (state.camPanY || 0)) * invZoom + halfH;
+
+  const isCoarsePointer = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+  let bestMol = null;
+  let bestDist = (isCoarsePointer ? MOL_PICK_CONFIG.coarseHitRadius : MOL_PICK_CONFIG.fineHitRadius) * invZoom;
+  let nearestDist = Infinity;
+
+  for (let mi = 0; mi < state.molecules.length; mi++) {
+    const mol = state.molecules[mi];
+    if (!mol.atoms || mol.atoms.length === 0) continue;
+    let cx = 0, cy = 0;
+    for (let ai = 0; ai < mol.atoms.length; ai++) {
+      cx += mol.atoms[ai].x;
+      cy += mol.atoms[ai].y;
+    }
+    cx /= mol.atoms.length;
+    cy /= mol.atoms.length;
+
+    const d = Math.hypot(worldX - cx, worldY - cy);
+    if (d < nearestDist) nearestDist = d;
+    if (d < bestDist) {
+      bestDist = d;
+      bestMol = mol;
+    }
+  }
+
+  if (bestMol) {
+    state.selectedMolId = bestMol.id;
+    return true;
+  }
+  if (nearestDist > MOL_PICK_CONFIG.deselectRadius * invZoom) {
+    state.selectedMolId = null;
+  }
+  return false;
+}
+
 function bindMoleculeSelectionOnce() {
   const mainCanvas = getMainSimCanvas();
   if (!mainCanvas || mainCanvas.dataset.molPickBound === "1") return;
   mainCanvas.dataset.molPickBound = "1";
 
   mainCanvas.addEventListener("click", (ev) => {
-    if (!Array.isArray(state.molecules) || state.molecules.length === 0) return;
-    const rect = mainCanvas.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
-
-    const scaleX = mainCanvas.width / rect.width;
-    const scaleY = mainCanvas.height / rect.height;
-    const clickCanvasX = (ev.clientX - rect.left) * scaleX;
-    const clickCanvasY = (ev.clientY - rect.top) * scaleY;
-
-    const zoom = state.camZoom || 1;
-    const invZoom = 1 / zoom;
-    const halfW = state.width * 0.5;
-    const halfH = state.height * 0.5;
-    const worldX = (clickCanvasX - mainCanvas.width * 0.5 - (state.camPanX || 0)) * invZoom + halfW;
-    const worldY = (clickCanvasY - mainCanvas.height * 0.5 - (state.camPanY || 0)) * invZoom + halfH;
-
- const isCoarsePointer = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
-    let bestMol = null;
-    let bestDist = (isCoarsePointer ? 88 : 48) * invZoom;
-
-    for (let mi = 0; mi < state.molecules.length; mi++) {
-      const mol = state.molecules[mi];
-      if (!mol.atoms || mol.atoms.length === 0) continue;
-      let cx = 0, cy = 0;
-      for (let ai = 0; ai < mol.atoms.length; ai++) {
-        cx += mol.atoms[ai].x;
-        cy += mol.atoms[ai].y;
-      }
-      cx /= mol.atoms.length;
-      cy /= mol.atoms.length;
-
-      const d = Math.hypot(worldX - cx, worldY - cy);
-      if (d < bestDist) {
-        bestDist = d;
-        bestMol = mol;
-      }
-    }
-
-    if (bestMol) {
-      state.selectedMolId = bestMol.id;
-    } else if (bestDist > 120 * invZoom) {
-      state.selectedMolId = null;
-    }
+    if (typeof touchState !== "undefined" && performance.now() < touchState.suppressClickUntil) return;
+    selectMoleculeAt(ev.clientX, ev.clientY);
   });
 }
-
 function buildFormulaString(atoms) {
   const counts = Object.create(null);
   const order = ["C", "H", "N", "O", "S", "P", "Fe", "Mg"];
@@ -5182,11 +5349,14 @@ const PRIMARY_MOUSE_BUTTON = 0;
 canvas.addEventListener("wheel", e => {
   if (e.target !== canvas) return;
   e.preventDefault();
-  const factor = e.deltaY < 0 ? ZOOM_IN_FACTOR : ZOOM_OUT_FACTOR;
-  const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, state.camZoom * factor));
-  const rect = canvas.getBoundingClientRect();
-  const mx = e.clientX - rect.left - canvas.width * 0.5;
-  const my = e.clientY - rect.top - canvas.height * 0.5;
+const factor = e.deltaY < 0 ? ZOOM_IN_FACTOR : ZOOM_OUT_FACTOR;
+  const minZoom = Number.isFinite(state.minZoom) ? state.minZoom : MIN_ZOOM;
+  const nextZoom = Math.min(MAX_ZOOM, Math.max(minZoom, state.camZoom * factor));
+  if (nextZoom === state.camZoom) return;  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / Math.max(1, rect.width);
+  const scaleY = canvas.height / Math.max(1, rect.height);
+  const mx = (e.clientX - rect.left) * scaleX - canvas.width * 0.5;
+  const my = (e.clientY - rect.top) * scaleY - canvas.height * 0.5;
   const ratio = nextZoom / state.camZoom;
   state.camPanX = mx - (mx - state.camPanX) * ratio;
   state.camPanY = my - (my - state.camPanY) * ratio;
@@ -5201,22 +5371,33 @@ canvas.addEventListener("mousedown", e => {
 });
 window.addEventListener("mousemove", e => {
   if (!state.isDragging) return;
-  state.camPanX += e.clientX - state.dragLastX;
-  state.camPanY += e.clientY - state.dragLastY;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / Math.max(1, rect.width);
+  const scaleY = canvas.height / Math.max(1, rect.height);
+  state.camPanX += (e.clientX - state.dragLastX) * scaleX;
+  state.camPanY += (e.clientY - state.dragLastY) * scaleY;
   state.dragLastX = e.clientX;
   state.dragLastY = e.clientY;
 });
-
 window.addEventListener("mouseup", () => {
   state.isDragging = false;
 });
 
-canvas.addEventListener("dblclick", () => {
-  state.camZoom = DEFAULT_ZOOM;
+function getMinZoom() {
+  return Number.isFinite(state.minZoom) ? state.minZoom : MIN_ZOOM;
+}
+
+function getDefaultZoom() {
+  return Number.isFinite(state.defaultZoom) ? state.defaultZoom : DEFAULT_ZOOM;
+}
+
+function resetCameraView() {
+  state.camZoom = getDefaultZoom();
   state.camPanX = 0;
   state.camPanY = 0;
-});
+}
 
+canvas.addEventListener("dblclick", resetCameraView);
 // UIコントロール操作時に背後の反応槽（カメラ移動・分子掴み）へイベントが伝播するのを最優先で遮断
 (() => {
   const INTERACTIVE_UI_SELECTOR = "input, button, select, textarea, label, .drawer-panel, #topbar";
@@ -5234,36 +5415,204 @@ canvas.addEventListener("dblclick", () => {
   });
 })();
 
-// キャンバスクリックで局所的な励起光子パルスを落とす（カメラ座標逆変換・3D対応）
-canvas.addEventListener("click", e => {
-  const CLICK_PULSE_COUNT = 12;
-  const CLICK_PULSE_SPEED = 2.2;
-  const CLICK_PULSE_Z_SPREAD = 0.65;
-  const CLICK_PULSE_ENERGY = 0.75;
-  const CLICK_PULSE_LIFE = 75;
+// キャンバス座標変換・励起光子パルス・タッチ顕微鏡操作（1本指パン／2本指ピンチ／ダブルタップ）
+const PULSE_CONFIG = {
+  count: 12,
+  speed: 2.2,
+  zSpread: 0.65,
+  energy: 0.75,
+  life: 75,
+  ringRadius: 6,
+  ringAlpha: 0.9,
+  kind: "excite"
+};
 
+const TOUCH_CONFIG = {
+  tapMoveThresholdPx: 8,
+  doubleTapDelayMs: 280,
+  doubleTapDistPx: 28,
+  minPinchDistPx: 10,
+  clickSuppressMs: 450
+};
+
+canvas.style.touchAction = "none";
+
+const touchState = {
+  mode: "none",
+  startX: 0,
+  startY: 0,
+  lastX: 0,
+  lastY: 0,
+  lastDist: TOUCH_CONFIG.minPinchDistPx,
+  lastMx: 0,
+  lastMy: 0,
+  moved: false,
+  gesturePinched: false,
+  lastTapTime: 0,
+  lastTapX: 0,
+  lastTapY: 0,
+  tapTimer: null,
+  suppressClickUntil: 0
+};
+
+function clearTapTimer() {
+  if (touchState.tapTimer !== null) {
+    clearTimeout(touchState.tapTimer);
+    touchState.tapTimer = null;
+  }
+}
+
+function getCanvasScale() {
   const rect = canvas.getBoundingClientRect();
-  const sx = e.clientX - rect.left;
-  const sy = e.clientY - rect.top;
+  return {
+    rect,
+    x: canvas.width / Math.max(1, rect.width),
+    y: canvas.height / Math.max(1, rect.height)
+  };
+}
+
+function spawnPhotonPulse(clientX, clientY) {
+  const sc = getCanvasScale();
+  const sx = (clientX - sc.rect.left) * sc.x;
+  const sy = (clientY - sc.rect.top) * sc.y;
   const x = (sx - canvas.width * 0.5 - state.camPanX) / state.camZoom + state.width * 0.5;
   const y = (sy - canvas.height * 0.5 - state.camPanY) / state.camZoom + state.height * 0.5;
-  state.pulses.push({ x, y, r: 6, alpha: 0.9 });
-  for (let i = 0; i < CLICK_PULSE_COUNT; i++) {
-    const a = (Math.PI * 2 * i) / CLICK_PULSE_COUNT;
+  state.pulses.push({ x, y, r: PULSE_CONFIG.ringRadius, alpha: PULSE_CONFIG.ringAlpha });
+  for (let i = 0; i < PULSE_CONFIG.count; i++) {
+    const a = (Math.PI * 2 * i) / PULSE_CONFIG.count;
     state.photons.push({
       x,
       y,
       z: 0,
-      vx: Math.cos(a) * CLICK_PULSE_SPEED,
-      vy: Math.sin(a) * CLICK_PULSE_SPEED,
-      vz: (Math.random() - 0.5) * CLICK_PULSE_SPEED * CLICK_PULSE_Z_SPREAD,
-      energy: CLICK_PULSE_ENERGY,
-      life: CLICK_PULSE_LIFE,
-      kind: "excite"
+      vx: Math.cos(a) * PULSE_CONFIG.speed,
+      vy: Math.sin(a) * PULSE_CONFIG.speed,
+      vz: (Math.random() - 0.5) * PULSE_CONFIG.speed * PULSE_CONFIG.zSpread,
+      energy: PULSE_CONFIG.energy,
+      life: PULSE_CONFIG.life,
+      kind: PULSE_CONFIG.kind
     });
   }
+}
+
+canvas.addEventListener("click", e => {
+  if (e.target !== canvas) return;
+  if (performance.now() < touchState.suppressClickUntil) return;
+  spawnPhotonPulse(e.clientX, e.clientY);
 });
 
+canvas.addEventListener("touchstart", e => {
+  if (e.target !== canvas) return;
+  e.preventDefault();
+  if (e.touches.length === 1) {
+    const t = e.touches[0];
+    touchState.mode = "pan";
+    touchState.startX = t.clientX;
+    touchState.startY = t.clientY;
+    touchState.lastX = t.clientX;
+    touchState.lastY = t.clientY;
+    touchState.moved = false;
+    touchState.gesturePinched = false;
+  } else if (e.touches.length >= 2) {
+    clearTapTimer();
+    const sc = getCanvasScale();
+    const t1x = (e.touches[0].clientX - sc.rect.left) * sc.x;
+    const t1y = (e.touches[0].clientY - sc.rect.top) * sc.y;
+    const t2x = (e.touches[1].clientX - sc.rect.left) * sc.x;
+    const t2y = (e.touches[1].clientY - sc.rect.top) * sc.y;
+    touchState.mode = "pinch";
+    touchState.moved = true;
+    touchState.gesturePinched = true;
+    touchState.lastTapTime = 0;
+    touchState.lastDist = Math.max(TOUCH_CONFIG.minPinchDistPx, Math.hypot(t2x - t1x, t2y - t1y));
+    touchState.lastMx = (t1x + t2x) * 0.5 - canvas.width * 0.5;
+    touchState.lastMy = (t1y + t2y) * 0.5 - canvas.height * 0.5;
+  }
+}, { passive: false });
+
+window.addEventListener("touchmove", e => {
+  if (touchState.mode === "none") return;
+  e.preventDefault();
+  const sc = getCanvasScale();
+  if (touchState.mode === "pan" && e.touches.length === 1) {
+    const t = e.touches[0];
+    if (!touchState.moved && Math.hypot(t.clientX - touchState.startX, t.clientY - touchState.startY) > TOUCH_CONFIG.tapMoveThresholdPx) {
+      touchState.moved = true;
+      clearTapTimer();
+    }
+    if (touchState.moved) {
+      state.camPanX += (t.clientX - touchState.lastX) * sc.x;
+      state.camPanY += (t.clientY - touchState.lastY) * sc.y;
+    }
+    touchState.lastX = t.clientX;
+    touchState.lastY = t.clientY;
+  } else if (touchState.mode === "pinch" && e.touches.length >= 2) {
+    const t1x = (e.touches[0].clientX - sc.rect.left) * sc.x;
+    const t1y = (e.touches[0].clientY - sc.rect.top) * sc.y;
+    const t2x = (e.touches[1].clientX - sc.rect.left) * sc.x;
+    const t2y = (e.touches[1].clientY - sc.rect.top) * sc.y;
+    const dist = Math.max(TOUCH_CONFIG.minPinchDistPx, Math.hypot(t2x - t1x, t2y - t1y));
+    const mx = (t1x + t2x) * 0.5 - canvas.width * 0.5;
+    const my = (t1y + t2y) * 0.5 - canvas.height * 0.5;
+    const factor = dist / Math.max(TOUCH_CONFIG.minPinchDistPx, touchState.lastDist);
+    const nextZoom = Math.min(MAX_ZOOM, Math.max(getMinZoom(), state.camZoom * factor));
+    const ratio = nextZoom / state.camZoom;
+    state.camPanX = mx - (touchState.lastMx - state.camPanX) * ratio;
+    state.camPanY = my - (touchState.lastMy - state.camPanY) * ratio;
+    state.camZoom = nextZoom;
+    touchState.lastDist = dist;
+    touchState.lastMx = mx;
+    touchState.lastMy = my;
+  }
+}, { passive: false });
+
+function handleTouchEnd(e) {
+  if (touchState.mode === "none") return;
+  if (e.touches.length === 1) {
+    const t = e.touches[0];
+    touchState.mode = "pan";
+    touchState.lastX = t.clientX;
+    touchState.lastY = t.clientY;
+    touchState.moved = true;
+    return;
+  }
+  if (e.touches.length >= 2) return;
+
+  const wasTap = e.type === "touchend" && !touchState.moved && !touchState.gesturePinched;
+  const tapX = touchState.startX;
+  const tapY = touchState.startY;
+  touchState.mode = "none";
+  touchState.moved = false;
+  touchState.gesturePinched = false;
+  state.isDragging = false;
+  touchState.suppressClickUntil = performance.now() + TOUCH_CONFIG.clickSuppressMs;
+
+  if (!wasTap) return;
+  const now = performance.now();
+  const isDoubleTap =
+    (now - touchState.lastTapTime <= TOUCH_CONFIG.doubleTapDelayMs) &&
+    (Math.hypot(tapX - touchState.lastTapX, tapY - touchState.lastTapY) <= TOUCH_CONFIG.doubleTapDistPx);
+
+  if (isDoubleTap) {
+    clearTapTimer();
+    touchState.lastTapTime = 0;
+    resetCameraView();
+    return;
+  }
+
+  touchState.lastTapTime = now;
+  touchState.lastTapX = tapX;
+  touchState.lastTapY = tapY;
+  clearTapTimer();
+touchState.tapTimer = setTimeout(() => {
+    touchState.tapTimer = null;
+    if (!selectMoleculeAt(tapX, tapY)) {
+      spawnPhotonPulse(tapX, tapY);
+    }
+  }, TOUCH_CONFIG.doubleTapDelayMs);
+}
+
+window.addEventListener("touchend", handleTouchEnd);
+window.addEventListener("touchcancel", handleTouchEnd);
 // 初期配置（対称分子2個・非対称スイマー3個）
 createMolecule("SYMMETRIC", state.width * 0.42, state.height * 0.70);
 createMolecule("SYMMETRIC", state.width * 0.58, state.height * 0.70);
@@ -5291,6 +5640,23 @@ const devLogs = [
       "【次回実装予定】"
     ]
   },
+
+ {
+    tag: "SCALE 04 // LIFE",
+    date: "18/12/2026",
+    title: "BUGつぶし",
+    details: [
+      "スマホ操作に関する調整",
+      "ピンチ対応",
+      "反応槽サイズ調整",
+      "",
+      "",
+      "",
+      "【次回実装予定】"
+    ]
+  },
+
+
 
  {
     tag: "SCALE 04 // LIFE",
@@ -5427,7 +5793,43 @@ const devLogs = [
   });
 })();
 
-loop();</script>
+loop();
+
+(() => {
+  const TELEMETRY_UI_CONFIG = {
+    panelId: "hud-telemetry",
+    buttonId: "btn-telemetry-toggle",
+    collapsedClass: "is-collapsed",
+    closeLabel: "CLOSE",
+    openLabel: "OPEN",
+    mobileCollapseQuery: "(max-width: 768px), ((pointer: coarse) and (hover: none) and (max-width: 960px))"
+  };
+
+  const panel = document.getElementById(TELEMETRY_UI_CONFIG.panelId);
+  const btn = document.getElementById(TELEMETRY_UI_CONFIG.buttonId);
+  if (!panel || !btn || btn.dataset.bound === "1") return;
+  btn.dataset.bound = "1";
+
+  const setCollapsed = (collapsed) => {
+    panel.classList.toggle(TELEMETRY_UI_CONFIG.collapsedClass, collapsed);
+    btn.textContent = collapsed ? TELEMETRY_UI_CONFIG.openLabel : TELEMETRY_UI_CONFIG.closeLabel;
+    btn.setAttribute("aria-expanded", String(!collapsed));
+  };
+
+  // 初期表示時のみ判定し、スマホ・狭い画面では折りたたんだ状態で開始
+  const shouldStartCollapsed =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia(TELEMETRY_UI_CONFIG.mobileCollapseQuery).matches;
+  setCollapsed(shouldStartCollapsed);
+
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isCollapsed = panel.classList.contains(TELEMETRY_UI_CONFIG.collapsedClass);
+    setCollapsed(!isCollapsed);
+  });
+})();
+
+</script>
 </body>
 
 </html>
